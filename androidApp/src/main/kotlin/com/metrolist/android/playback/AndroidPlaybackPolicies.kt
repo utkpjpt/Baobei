@@ -136,8 +136,8 @@ import com.metrolist.shared.generated.resources.Res as SharedRes
 import com.metrolist.shared.generated.resources.shuffle as sharedShuffle
 import com.metrolist.shared.generated.resources.start_radio as sharedStartRadio
 
-internal const val NEXT_TRACK_PRELOAD_DELAY_MS = 5_000L
-internal const val NEXT_TRACK_PRELOAD_SETTLE_DELAY_MS = 500L
+internal const val NEXT_TRACK_PRELOAD_DELAY_MS = 2_000L
+internal const val NEXT_TRACK_PRELOAD_SETTLE_DELAY_MS = 350L
 internal const val CROSSFADE_UPDATE_INTERVAL_MS = 16L
 
 internal typealias AndroidCrossfadeState = PlaybackCrossfadeState<SongItem>

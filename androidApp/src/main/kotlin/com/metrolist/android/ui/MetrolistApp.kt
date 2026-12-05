@@ -325,12 +325,15 @@ import com.metrolist.shared.ui.components.DISMISSED_ANCHOR
 import com.metrolist.shared.ui.components.DynamicNotificationPill
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
+import com.metrolist.shared.ui.components.LocalLiquidGlassBackdrop
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.components.liquidGlassBackdropSource
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
+import com.metrolist.shared.ui.components.rememberLiquidGlassBackdropState
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayerHeight
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
@@ -1437,12 +1440,14 @@ fun MetrolistApp(
                                     }
                                 }
                             }
+                        val appGlassBackdrop = rememberLiquidGlassBackdropState()
                         CompositionLocalProvider(
                             LocalContentObscured provides (isInPipMode || contentObscured),
                             LocalFloatingNavBar provides useFloatingNavBar,
                             LocalPlayerExpanded provides isPlayerExpanded,
                             LocalPlayerExpandedOrExpanding provides isPlayerExpandedOrExpanding,
                             LocalImmersiveContent provides immersiveContent,
+                            LocalLiquidGlassBackdrop provides appGlassBackdrop,
                         ) {
                             MetrolistNavigationScaffold(
                                 navigator = navigator,
@@ -1703,7 +1708,8 @@ fun MetrolistApp(
                                             Box(
                                                 modifier =
                                                     Modifier
-                                                        .fillMaxSize(),
+                                                        .fillMaxSize()
+                                                        .liquidGlassBackdropSource(appGlassBackdrop),
                                             ) {
                                                 Box(
                                                     modifier =
@@ -1759,7 +1765,10 @@ fun MetrolistApp(
                                                                 onSearchResultsVisible = { searchResultsVisible = it },
                                                             )
                                                         }
-                                                    CompositionLocalProvider(LocalHostDefaultProvider provides routeHostDefaults) {
+                                                    CompositionLocalProvider(
+                                                        LocalLiquidGlassBackdrop provides null,
+                                                        LocalHostDefaultProvider provides routeHostDefaults,
+                                                    ) {
                                                         RootExitBackHandler(
                                                             enabled = !navigator.canGoBack && !playerHandlesBack,
                                                             onExit = onExitApp,

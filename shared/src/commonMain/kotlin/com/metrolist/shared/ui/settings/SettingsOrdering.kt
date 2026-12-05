@@ -17,7 +17,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
             }
 
             SettingsPageId.PLAYER -> {
-                listOf("audio", "sound", "video", "cast", "queue", "device")
+                listOf("sound", "audio", "video", "cast", "queue", "device")
             }
 
             SettingsPageId.LYRICS -> {
@@ -60,8 +60,25 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "themeColor",
                         "dynamicTheme",
                         "paletteStyle",
+                        "liquidGlassBlur",
                         "fonts",
                         "appIcon",
+                    )
+                }
+
+                SettingsPageId.PLAYER to "sound" -> {
+                    listOf(
+                        "crossfadeEnabled",
+                        "autoDjMixingEnabled",
+                        "creativeTransitionsEnabled",
+                        "crossfadeDuration",
+                        "crossfadeGapless",
+                        "djReverbType",
+                        "djDelayType",
+                        "normalizeAudio",
+                        "loudnessLevel",
+                        "equalizer",
+                        "audioOffload",
                     )
                 }
 
@@ -160,6 +177,10 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
 
                 SettingsPageId.FONTS to "fonts" -> {
                     listOf("importFont", "resetFont")
+                }
+
+                SettingsPageId.PLAYER_STYLE to "background" -> {
+                    listOf("playerBackground", "playerLiquidGlassBlur")
                 }
 
                 SettingsPageId.PLAYER_STYLE to "layout" -> {

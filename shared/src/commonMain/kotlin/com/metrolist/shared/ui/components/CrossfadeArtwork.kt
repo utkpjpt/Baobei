@@ -1,7 +1,7 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -15,9 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,6 +40,13 @@ import coil3.size.Scale
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.LocalPlayerTrackArtwork
 import com.metrolist.shared.ui.player.ShareMiniPlayerArtwork
+import com.metrolist.shared.ui.utils.configurePreparedArtwork
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+private val MeltSeamlessEasing = CubicBezierEasing(0.45f, 0.0f, 0.25f, 1.0f)
+private const val MANUAL_MELT_DURATION_MS = 1_150
 
 @Composable
 fun CrossfadeArtwork(
@@ -54,61 +63,95 @@ fun CrossfadeArtwork(
     val currentCoilImage = rememberDecodedArtworkImage(currentUrl, shaderSupported)
     val nextCoilImage = rememberDecodedArtworkImage(nextUrl, shaderSupported)
 
-    var settledUrl by remember { mutableStateOf(currentUrl) }
+    var displayUrl by remember { mutableStateOf(currentUrl) }
     var settledImage by remember { mutableStateOf<coil3.Image?>(null) }
+    var outgoingImage by remember { mutableStateOf<coil3.Image?>(null) }
     var lastAutoMixTargetUrl by remember { mutableStateOf<String?>(null) }
     val manualMeltProgress = remember { Animatable(1f) }
+    var meltTimeSeconds by remember { mutableFloatStateOf(0f) }
 
     if (nextUrl != null && crossfadeProgress() > 0.05f) {
         lastAutoMixTargetUrl = nextUrl
     }
-    if (currentUrl == settledUrl && currentCoilImage != null && nextUrl == null) {
+    if (currentUrl == displayUrl && currentCoilImage != null && nextUrl == null && outgoingImage == null) {
         settledImage = currentCoilImage
     }
 
     LaunchedEffect(currentUrl, nextUrl, currentCoilImage, shaderSupported) {
         if (nextUrl != null) {
-            settledUrl = currentUrl
+            outgoingImage = null
+            displayUrl = currentUrl
             if (currentCoilImage != null) settledImage = currentCoilImage
             manualMeltProgress.snapTo(1f)
             return@LaunchedEffect
         }
-        if (currentUrl != settledUrl) {
+        if (currentUrl != displayUrl) {
             if (!shaderSupported || settledImage == null || currentUrl == null || currentUrl == lastAutoMixTargetUrl) {
                 if (currentUrl == lastAutoMixTargetUrl) lastAutoMixTargetUrl = null
                 if (currentCoilImage != null || currentUrl == null) {
-                    settledUrl = currentUrl
+                    outgoingImage = null
+                    displayUrl = currentUrl
                     settledImage = currentCoilImage
                 }
                 manualMeltProgress.snapTo(1f)
-            } else if (currentCoilImage != null && settledImage !== currentCoilImage) {
-                manualMeltProgress.snapTo(0f)
-                manualMeltProgress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing),
-                )
-                settledUrl = currentUrl
-                settledImage = currentCoilImage
+            } else if (currentCoilImage != null) {
+                val from = settledImage
+                if (from != null && from !== currentCoilImage) {
+                    outgoingImage = from
+                    displayUrl = currentUrl
+                    settledImage = currentCoilImage
+                    manualMeltProgress.snapTo(0f)
+                    coroutineScope {
+                        val ticker =
+                            launch {
+                                val startNs = withFrameNanos { it }
+                                while (isActive) {
+                                    meltTimeSeconds = (withFrameNanos { it } - startNs) / 1_000_000_000f
+                                }
+                            }
+                        manualMeltProgress.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(durationMillis = MANUAL_MELT_DURATION_MS, easing = MeltSeamlessEasing),
+                        )
+                        ticker.cancel()
+                    }
+                    outgoingImage = null
+                } else {
+                    outgoingImage = null
+                    displayUrl = currentUrl
+                    settledImage = currentCoilImage
+                    manualMeltProgress.snapTo(1f)
+                }
             }
         }
     }
 
-    val manualMeltFrom = settledImage
+    // Drive continuous shader time during active Auto-Mix transitions when supported.
+    LaunchedEffect(nextUrl != null && shaderSupported) {
+        if (nextUrl != null && shaderSupported) {
+            val startNs = withFrameNanos { it }
+            while (isActive) {
+                meltTimeSeconds = (withFrameNanos { it } - startNs) / 1_000_000_000f
+            }
+        }
+    }
+
+    val manualFrom = outgoingImage
+    val manualTo = settledImage
     val meltPair =
         when {
             nextUrl != null && shaderSupported && currentCoilImage != null && nextCoilImage != null ->
                 Triple(currentCoilImage, nextCoilImage, crossfadeProgress)
-            nextUrl == null && shaderSupported && currentUrl != settledUrl &&
-                manualMeltFrom != null && currentCoilImage != null &&
-                manualMeltFrom !== currentCoilImage && manualMeltProgress.value < 1f ->
-                Triple(manualMeltFrom, currentCoilImage, { manualMeltProgress.value })
+            nextUrl == null && shaderSupported && manualFrom != null && manualTo != null &&
+                manualFrom !== manualTo && manualMeltProgress.value < 1f ->
+                Triple(manualFrom, manualTo, { manualMeltProgress.value })
             else -> null
         }
     val autoMixMeltReady = nextUrl != null && meltPair != null
 
     Box(modifier, contentAlignment = Alignment.Center) {
         LoadingArtwork(
-            url = currentUrl,
+            url = displayUrl,
             shareMiniPlayerArtwork = true,
             animate = animate,
             contentDescription = contentDescription,
@@ -144,6 +187,7 @@ fun CrossfadeArtwork(
                 fromImage = meltPair.first,
                 toImage = meltPair.second,
                 progress = meltPair.third,
+                timeSeconds = { meltTimeSeconds },
                 contentScale = contentScale,
                 modifier = Modifier.matchParentSize(),
             )
@@ -162,7 +206,13 @@ private fun rememberDecodedArtworkImage(
         rememberAsyncImagePainter(
             model =
                 remember(platformContext, url) {
-                    ImageRequest.Builder(platformContext).data(url).size(512).build()
+                    ImageRequest
+                        .Builder(platformContext)
+                        .data(url)
+                        .size(720)
+                        .memoryCacheKeyExtra("melt_art", "720")
+                        .configurePreparedArtwork()
+                        .build()
                 },
         )
     val state by painter.state.collectAsState()

@@ -12,6 +12,7 @@ internal actual fun MeltArtworkCanvas(
     fromImage: Image,
     toImage: Image,
     progress: () -> Float,
+    timeSeconds: () -> Float,
     contentScale: ContentScale,
     modifier: Modifier,
 ) = Unit

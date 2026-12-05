@@ -581,13 +581,14 @@ class AutoMixEngine(context: Context) {
         if ((incomingSpeedAdjustment == 1.0 && incomingPitchAdjustment == 1.0) || progress < TEMPO_RECOVERY_FROM) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastTempoRecoverAt < TEMPO_UPDATE_MS && progress < 1f) return
-        val recovery = ((progress - TEMPO_RECOVERY_FROM) / (1f - TEMPO_RECOVERY_FROM)).coerceIn(0f, 1f)
+        val linearRecovery = ((progress - TEMPO_RECOVERY_FROM) / (1f - TEMPO_RECOVERY_FROM)).coerceIn(0f, 1f)
+        val recovery = ((1.0 - cos(linearRecovery * PI)) * 0.5).toFloat()
         val speedFactor = incomingSpeedAdjustment + (1.0 - incomingSpeedAdjustment) * recovery
         val pitchFactor = incomingPitchAdjustment + (1.0 - incomingPitchAdjustment) * recovery
         val targetSpeed = (baseSpeed * speedFactor).toFloat().coerceIn(0.5f, 2f)
         val targetPitch = (basePitch * pitchFactor).toFloat().coerceIn(0.8f, 1.25f)
         val current = incomingPlayer.playbackParameters
-        if (abs(current.speed - targetSpeed) >= 0.004f || abs(current.pitch - targetPitch) >= 0.004f) {
+        if (abs(current.speed - targetSpeed) >= 0.002f || abs(current.pitch - targetPitch) >= 0.002f) {
             incomingPlayer.playbackParameters = PlaybackParameters(targetSpeed, targetPitch)
         }
         lastTempoRecoverAt = now
@@ -664,8 +665,8 @@ class AutoMixEngine(context: Context) {
         const val WASH_PEAK_AT = 0.72f
         const val ORBIT_TURNS = 1.5f
         const val TAPE_START_AT = 0.82f
-        const val TEMPO_RECOVERY_FROM = 0.75f
-        const val TEMPO_UPDATE_MS = 180L
+        const val TEMPO_RECOVERY_FROM = 0.72f
+        const val TEMPO_UPDATE_MS = 50L
         const val STYLE_HISTORY = 6
         val ReverbPrograms = arrayOf(ReverbType.ROOM, ReverbType.PLATE, ReverbType.HALL)
         val DelayPrograms = arrayOf(DelayType.STEREO, DelayType.PING_PONG, DelayType.TAPE, DelayType.FILTERED, DelayType.SLAPBACK)

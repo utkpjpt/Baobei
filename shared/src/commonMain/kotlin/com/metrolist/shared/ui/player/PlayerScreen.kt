@@ -216,12 +216,17 @@ import com.metrolist.shared.ui.components.COLLAPSED_ANCHOR
 import com.metrolist.shared.playback.automix.AutoMixStateHolder
 import com.metrolist.shared.playback.automix.TransitionStyle
 import com.metrolist.shared.ui.components.CrossfadeArtwork
+import com.metrolist.shared.ui.components.liquidGlassBackdropSource
 import com.metrolist.shared.ui.components.liquidGlassBackground
+import com.metrolist.shared.ui.components.LocalLiquidGlassBackdrop
+import com.metrolist.shared.ui.components.rememberLiquidGlassBackdropState
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.LiquidBackground
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.LocalPlayerArtworkPrefetchUrls
 import com.metrolist.shared.ui.components.LocalPlayerControlBlendMode
+import com.metrolist.shared.ui.components.MixTuningControlsColumn
+import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PlayerPrimaryControls
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -929,6 +934,7 @@ fun PlayerScreen(
             )
 
     var showPlayerMenu by remember { mutableStateOf(false) }
+    var showMixTuningSheet by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
@@ -1441,6 +1447,7 @@ fun PlayerScreen(
                     }
                 }
 
+            val playerGlassBackdrop = rememberLiquidGlassBackdropState()
             CompositionLocalProvider(
                 LocalPlayerTrackArtwork provides trackPresentation.artwork,
                 LocalPlayerControlBlendMode provides BlendMode.SrcOver.takeIf { staticFullscreenArtwork },
@@ -1448,6 +1455,7 @@ fun PlayerScreen(
                 LocalPlayerContentActive provides contentActive,
                 LocalPlayerPositionActive provides (playerContentState.isPositionActive && !queueCoversPlayer),
                 LocalPlayerBackgroundAnimating provides (contentActive && isPlaying),
+                LocalLiquidGlassBackdrop provides playerGlassBackdrop,
             ) {
                 Box(
                     modifier =
@@ -1456,14 +1464,21 @@ fun PlayerScreen(
                             .onPlaced { playerRootCoordinates = it }
                             .onSizeChanged { playerRootHeightPx = it.height.toFloat() },
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .background(backgroundColor),
-                    )
+                    CompositionLocalProvider(LocalLiquidGlassBackdrop provides null) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .liquidGlassBackdropSource(playerGlassBackdrop),
+                        ) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(backgroundColor),
+                            )
 
-                    if (isPlayerContentVisible && !isInPipMode && !isFullscreen) {
+                            if (isPlayerContentVisible && !isInPipMode && !isFullscreen) {
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (queueCoversPlayer) 0f else 1f }) {
                             if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
@@ -1623,6 +1638,8 @@ fun PlayerScreen(
                                     }
                                 }
                             }
+                        }
+                    }
                         }
                     }
 
@@ -2461,50 +2478,66 @@ fun PlayerScreen(
                                             verticalArrangement = Arrangement.spacedBy(4.dp),
                                         ) {
                                             val autoMixState by AutoMixStateHolder.state.collectAsState()
-                                            if (autoMixState.enabled && (autoMixState.currentBpm > 0f || autoMixState.isMixing)) {
-                                                val bpmLabel =
-                                                    if (autoMixState.currentBpm > 0f) {
-                                                        "${autoMixState.currentBpm.toInt()} BPM"
-                                                    } else {
-                                                        null
-                                                    }
-                                                val styleLabel =
-                                                    autoMixState.style
-                                                        ?.takeIf { it != TransitionStyle.TRANSPARENT }
-                                                        ?.name
-                                                        ?.replace('_', ' ')
-                                                val parts =
-                                                    listOfNotNull(
-                                                        "AUTO-MIX",
-                                                        bpmLabel,
-                                                        autoMixState.currentKey,
-                                                        if (autoMixState.isMixing) styleLabel else null,
-                                                    )
-                                                val accent = MaterialTheme.colorScheme.primary
-                                                val isDarkGlass = metadataColor.luminance() > 0.5f
-                                                Box(
-                                                    modifier =
-                                                        Modifier
-                                                            .liquidGlassBackground(
-                                                                shape = androidx.compose.foundation.shape.CircleShape,
-                                                                baseColor =
-                                                                    if (autoMixState.isMixing) {
-                                                                        accent.copy(alpha = 0.28f)
-                                                                    } else {
-                                                                        metadataColor.copy(alpha = if (isDarkGlass) 0.14f else 0.10f)
-                                                                    },
-                                                                accentTint = accent,
-                                                                isDark = isDarkGlass,
-                                                            ).padding(horizontal = 8.dp, vertical = 2.dp),
-                                                ) {
-                                                    Text(
-                                                        text = parts.joinToString(" • "),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = if (autoMixState.isMixing) accent else metadataColor.copy(alpha = 0.9f),
-                                                        maxLines = 1,
-                                                    )
+                                            val mixSettings = Settings.shared
+                                            val autoMixActive = mixSettings.crossfadeEnabled && mixSettings.autoDjMixingEnabled
+                                            val crossfadeOnlyActive = mixSettings.crossfadeEnabled && !mixSettings.autoDjMixingEnabled
+                                            val bpmLabel =
+                                                if (autoMixActive && autoMixState.currentBpm > 0f) {
+                                                    "${autoMixState.currentBpm.toInt()} BPM"
+                                                } else {
+                                                    null
                                                 }
+                                            val styleLabel =
+                                                autoMixState.style
+                                                    ?.takeIf { it != TransitionStyle.TRANSPARENT }
+                                                    ?.name
+                                                    ?.replace('_', ' ')
+                                            val modeTitle =
+                                                when {
+                                                    autoMixActive -> "AUTO-MIX"
+                                                    crossfadeOnlyActive -> "CROSSFADE"
+                                                    else -> "MIX OFF"
+                                                }
+                                            val parts =
+                                                listOfNotNull(
+                                                    modeTitle,
+                                                    bpmLabel,
+                                                    if (autoMixActive) autoMixState.currentKey else null,
+                                                    if (autoMixActive && autoMixState.isMixing) styleLabel else null,
+                                                    if (autoMixActive && mixSettings.creativeTransitionsEnabled) "FX" else null,
+                                                )
+                                            val accent = MaterialTheme.colorScheme.primary
+                                            val isDarkGlass = metadataColor.luminance() > 0.5f
+                                            Box(
+                                                modifier =
+                                                    Modifier
+                                                        .liquidGlassBackground(
+                                                            shape = androidx.compose.foundation.shape.CircleShape,
+                                                            baseColor =
+                                                                if (autoMixState.isMixing && autoMixActive) {
+                                                                    accent.copy(alpha = 0.28f)
+                                                                } else {
+                                                                    metadataColor.copy(alpha = if (isDarkGlass) 0.14f else 0.10f)
+                                                                },
+                                                            accentTint = accent,
+                                                            isDark = isDarkGlass,
+                                                        ).clickable {
+                                                            hapticManager.perform(HapticEvent.PRESS)
+                                                            showMixTuningSheet = true
+                                                        }.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            ) {
+                                                Text(
+                                                    text = parts.joinToString(" • "),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color =
+                                                        if (autoMixState.isMixing && autoMixActive) {
+                                                            accent
+                                                        } else {
+                                                            metadataColor.copy(alpha = if (mixSettings.crossfadeEnabled) 0.92f else 0.65f)
+                                                        },
+                                                    maxLines = 1,
+                                                )
                                             }
                                             val titleEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                                             AnimatedContent(
@@ -3149,6 +3182,24 @@ fun PlayerScreen(
                             },
                             extraActions = landscapeMenuActions,
                         )
+                    }
+
+                    PopupVisibility(visible = showMixTuningSheet) {
+                        ModalBottomSheet(
+                            onDismissRequest = { showMixTuningSheet = false },
+                            isVisible = showMixTuningSheet,
+                        ) {
+                            MixTuningControlsColumn(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                                showAutoMixOptions = true,
+                                showSliders = true,
+                                showEffectChips = true,
+                            )
+                        }
                     }
 
                     PopupVisibility(visible = showSongDetails) {

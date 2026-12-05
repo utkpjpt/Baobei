@@ -17,6 +17,7 @@ internal expect fun MeltArtworkCanvas(
     fromImage: Image,
     toImage: Image,
     progress: () -> Float,
+    timeSeconds: () -> Float = { progress().coerceIn(0f, 1f) * 3.2f },
     contentScale: ContentScale,
     modifier: Modifier = Modifier,
 )

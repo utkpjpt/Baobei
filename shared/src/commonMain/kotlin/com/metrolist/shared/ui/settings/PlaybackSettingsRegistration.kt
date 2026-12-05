@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.playback.automix.AutoMixStateHolder
 import com.metrolist.shared.settings.KeepScreenOnMode
 import com.metrolist.shared.settings.LoudnessLevel
 import com.metrolist.shared.settings.ResumeOnOpenMode
@@ -262,6 +263,7 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 checked = settings.crossfadeEnabled,
             ) {
                 settings.crossfadeEnabled = it
+                AutoMixStateHolder.setEnabled(it && settings.autoDjMixingEnabled)
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
             if (host.platform == SettingsPlatform.ANDROID) {
@@ -270,9 +272,10 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     title = stringResource(Res.string.automix_dj),
                     description = stringResource(Res.string.automix_dj_desc),
                     checked = settings.autoDjMixingEnabled,
-                    enabled = settings.crossfadeEnabled,
                 ) {
                     settings.autoDjMixingEnabled = it
+                    if (it && !settings.crossfadeEnabled) settings.crossfadeEnabled = true
+                    AutoMixStateHolder.setEnabled(settings.crossfadeEnabled && it)
                     host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
                 }
                 switch(
@@ -280,9 +283,14 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     title = stringResource(Res.string.automix_creative_fx),
                     description = stringResource(Res.string.automix_creative_fx_desc),
                     checked = settings.creativeTransitionsEnabled,
-                    enabled = settings.crossfadeEnabled && settings.autoDjMixingEnabled,
                 ) {
                     settings.creativeTransitionsEnabled = it
+                    if (it) {
+                        if (!settings.crossfadeEnabled) settings.crossfadeEnabled = true
+                        if (!settings.autoDjMixingEnabled) settings.autoDjMixingEnabled = true
+                        AutoMixStateHolder.setEnabled(true)
+                    }
+                    host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
                 }
                 val reverbChoices =
                     listOf(

@@ -177,6 +177,16 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 description = stringResource(Res.string.settings_palette_style_summary),
                 enabled = !matugenActive,
             ) { settings.themePaletteStyle = ThemePaletteStyle.valueOf(it) }
+            inlineSlider(
+                id = "liquidGlassBlur",
+                title = stringResource(Res.string.liquid_glass_blur),
+                valueLabel = settings.liquidGlassBlur.roundToInt().toString(),
+                value = settings.liquidGlassBlur.coerceIn(0f, 80f),
+                defaultValue = settings.defaultValue(settings::liquidGlassBlur),
+                range = 0f..80f,
+                steps = 79,
+                description = stringResource(Res.string.liquid_glass_blur_desc),
+            ) { settings.liquidGlassBlur = it.roundToInt().toFloat() }
             if (SettingsPageId.FONTS in host.availablePages) {
                 navigation(
                     id = "fonts",
@@ -749,6 +759,16 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     choices = playerBackgroundChoices,
                     selectedChoiceId = selectedBackground.name,
                 ) { settings.playerBackgroundStyle = PlayerBackgroundStyle.valueOf(it) }
+                inlineSlider(
+                    id = "playerLiquidGlassBlur",
+                    title = stringResource(Res.string.liquid_glass_blur),
+                    valueLabel = settings.liquidGlassBlur.roundToInt().toString(),
+                    value = settings.liquidGlassBlur.coerceIn(0f, 80f),
+                    defaultValue = settings.defaultValue(settings::liquidGlassBlur),
+                    range = 0f..80f,
+                    steps = 79,
+                    description = stringResource(Res.string.liquid_glass_blur_desc),
+                ) { settings.liquidGlassBlur = it.roundToInt().toFloat() }
             }
             group("progress", stringResource(Res.string.progress_bar)) {
                 choice(

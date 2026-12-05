@@ -79,12 +79,19 @@ fun PlayerSheetSurface(
 ) {
     val container = LocalPlayerSheetContainer.current
     val isDark = color.luminance() < 0.5f
+    val blurBackdropActive = LiquidGlassDefaults.isBackdropBlurActive()
     val glassColor =
         if (color.alpha < 0.99f) {
             color
         } else {
             color.copy(
-                alpha = if (isDark) LiquidGlassDefaults.DARK_SURFACE_ALPHA else LiquidGlassDefaults.LIGHT_SURFACE_ALPHA,
+                alpha =
+                    when {
+                        isDark && blurBackdropActive -> LiquidGlassDefaults.DARK_BLURRED_SURFACE_ALPHA
+                        blurBackdropActive -> LiquidGlassDefaults.LIGHT_BLURRED_SURFACE_ALPHA
+                        isDark -> LiquidGlassDefaults.DARK_SURFACE_ALPHA
+                        else -> LiquidGlassDefaults.LIGHT_SURFACE_ALPHA
+                    },
             )
         }
     val primaryTint = MaterialTheme.colorScheme.primary

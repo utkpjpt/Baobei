@@ -87,7 +87,9 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.expressiveMiniPlayerButtons
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
+import com.metrolist.shared.ui.components.LocalLiquidGlassBackdrop
 import com.metrolist.shared.ui.components.PlayerSheetSurface
+import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.ui.components.WavyCircularProgressIndicator
 import com.metrolist.shared.ui.components.currentSongArtworkShape
 import com.metrolist.shared.ui.components.images.AsyncImage
@@ -158,13 +160,16 @@ fun ExpressiveMiniPlayer(
     var isFocused by remember { mutableStateOf(false) }
 
     val isDarkGlass = containerColor.luminance() < 0.5f
+    val blurBackdropActive =
+        LocalLiquidGlassBackdrop.current != null && supportsNativeBlur() && settings.liquidGlassBlur > 0.5f
     val glassContainerColor =
         containerColor.copy(
             alpha =
-                if (isDarkGlass) {
-                    LiquidGlassDefaults.DARK_SURFACE_ALPHA
-                } else {
-                    LiquidGlassDefaults.LIGHT_SURFACE_ALPHA
+                when {
+                    isDarkGlass && blurBackdropActive -> LiquidGlassDefaults.DARK_BLURRED_SURFACE_ALPHA
+                    blurBackdropActive -> LiquidGlassDefaults.LIGHT_BLURRED_SURFACE_ALPHA
+                    isDarkGlass -> LiquidGlassDefaults.DARK_SURFACE_ALPHA
+                    else -> LiquidGlassDefaults.LIGHT_SURFACE_ALPHA
                 },
         )
     val glassBorder =

@@ -102,6 +102,7 @@ import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.targetHeight
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.MixTuningCard
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PlayerMenuActionGroup
 import com.metrolist.shared.ui.components.PlayerMenuPrimaryActions
@@ -389,6 +390,14 @@ fun PlayerMenu(
                                         }
                                     }
                                 }
+                            }
+
+                            item {
+                                MixTuningCard(
+                                    showAutoMixOptions = true,
+                                    showSliders = true,
+                                    showEffectChips = true,
+                                )
                             }
 
                             item {

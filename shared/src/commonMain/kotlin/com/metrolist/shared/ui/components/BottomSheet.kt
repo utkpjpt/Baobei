@@ -65,6 +65,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -75,10 +76,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.LocalPlayerArtworkHandoff
 import com.metrolist.shared.ui.player.PlayerArtworkHandoff
 import com.metrolist.shared.ui.theme.uiEnhanced
+import com.metrolist.shared.ui.utils.supportsNativeBlur
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -216,6 +219,12 @@ fun BottomSheet(
     val container = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerSheetContainerState() else null }
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
     val outlineCache = remember { PlayerSheetOutlineCache() }
+    val glassBackdrop = if (morphCollapsedContainer && supportsNativeBlur()) LocalLiquidGlassBackdrop.current else null
+    val glassBlurStrength = Settings.shared.liquidGlassBlur
+    val glassBlurRadiusPx =
+        if (glassBackdrop != null && glassBlurStrength > 0.5f) liquidGlassBlurRadiusPx(density, glassBlurStrength) else 0f
+    val glassBlurLayer = if (glassBackdrop != null && glassBlurRadiusPx > 0.5f) rememberManagedGraphicsLayer() else null
+    var sheetRootOffset by remember(glassBackdrop) { mutableStateOf(Offset.Zero) }
     val motionScheme = MaterialTheme.motionScheme
     val motion = remember(motionScheme) { PlayerSheetMotion(motionScheme) }
     val expandedColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
@@ -345,7 +354,12 @@ fun BottomSheet(
                         }
                     shadowElevation = if (style != null) style.elevation.toPx() * (1f - state.progress.coerceIn(0f, 0.5f) * 2f) else 0f
                     clip = true
-                }.onGloballyPositioned { container?.coordinates = it }
+                }.onGloballyPositioned {
+                    container?.coordinates = it
+                    if (it.isAttached && glassBackdrop != null) {
+                        sheetRootOffset = it.positionInRoot()
+                    }
+                }
                 .drawWithContent {
                     val style = container?.style
                     val bounds = container?.bounds
@@ -361,6 +375,22 @@ fun BottomSheet(
                             ).createOutline(size, layoutDirection, this)
                         }
                     if (morphCollapsedContainer) {
+                        if (glassBackdrop != null && glassBlurLayer != null && glassBlurRadiusPx > 0.5f && progress < 0.98f) {
+                            val targetRect =
+                                if (bounds != null) {
+                                    playerSheetBounds(bounds, size, progress)
+                                } else {
+                                    Rect(Offset.Zero, Size(size.width, collapsedHeaderHeight.toPx()))
+                                }
+                            drawBlurredBackdropRegion(
+                                backdrop = glassBackdrop,
+                                blurLayer = glassBlurLayer,
+                                elementRootOffset = sheetRootOffset,
+                                targetRect = targetRect,
+                                blurRadiusPx = glassBlurRadiusPx * (1f - progress * 0.5f),
+                                clipOutline = outline,
+                            )
+                        }
                         val color = if (style != null) lerp(style.color, expandedColor, progress) else expandedColor
                         drawOutline(outline, color)
                         if (style != null && progress < 1f) {

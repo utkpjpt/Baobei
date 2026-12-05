@@ -25,11 +25,11 @@ internal actual fun MeltArtworkCanvas(
     fromImage: Image,
     toImage: Image,
     progress: () -> Float,
+    timeSeconds: () -> Float,
     contentScale: ContentScale,
     modifier: Modifier,
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-    val context = LocalPlatformContext.current
     val currentBitmap = remember(fromImage) { runCatching { fromImage.toBitmap() }.getOrNull()?.ensureShaderSafe() }
     val nextBitmap = remember(toImage) { runCatching { toImage.toBitmap() }.getOrNull()?.ensureShaderSafe() }
     if (currentBitmap == null || nextBitmap == null || currentBitmap.width <= 0 || nextBitmap.width <= 0) return
@@ -38,6 +38,7 @@ internal actual fun MeltArtworkCanvas(
         currentBitmap = currentBitmap,
         nextBitmap = nextBitmap,
         progress = progress,
+        timeSeconds = timeSeconds,
         fitInside = contentScale == ContentScale.Fit || contentScale == ContentScale.Inside,
         modifier = modifier,
     )
@@ -49,17 +50,22 @@ private fun MeltArtworkCanvasTiramisu(
     currentBitmap: Bitmap,
     nextBitmap: Bitmap,
     progress: () -> Float,
+    timeSeconds: () -> Float,
     fitInside: Boolean,
     modifier: Modifier,
 ) {
     val shader = remember { runCatching { RuntimeShader(MELT_SHADER_SOURCE) }.getOrNull() } ?: return
     val currentShader =
         remember(currentBitmap) {
-            BitmapShader(currentBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            BitmapShader(currentBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+                setFilterMode(BitmapShader.FILTER_MODE_LINEAR)
+            }
         }
     val nextShader =
         remember(nextBitmap) {
-            BitmapShader(nextBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            BitmapShader(nextBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+                setFilterMode(BitmapShader.FILTER_MODE_LINEAR)
+            }
         }
     val paint = remember { Paint().apply { isAntiAlias = true } }
     val fitMode = if (fitInside) 1f else 0f
@@ -73,10 +79,10 @@ private fun MeltArtworkCanvasTiramisu(
         shader.setFloatUniform("uCurrentSize", currentBitmap.width.toFloat(), currentBitmap.height.toFloat())
         shader.setFloatUniform("uNextSize", nextBitmap.width.toFloat(), nextBitmap.height.toFloat())
         shader.setFloatUniform("uProgress", p)
-        shader.setFloatUniform("uIntensity", 0.55f)
-        shader.setFloatUniform("uScale", 2.4f)
-        shader.setFloatUniform("uAberration", 0.35f)
-        shader.setFloatUniform("uTime", p * 2.4f)
+        shader.setFloatUniform("uIntensity", MELT_INTENSITY)
+        shader.setFloatUniform("uScale", MELT_SCALE)
+        shader.setFloatUniform("uAberration", MELT_ABERRATION)
+        shader.setFloatUniform("uTime", timeSeconds())
         shader.setFloatUniform("uFitMode", fitMode)
         shader.setInputShader("tCurrent", currentShader)
         shader.setInputShader("tNext", nextShader)
@@ -88,11 +94,23 @@ private fun MeltArtworkCanvasTiramisu(
 }
 
 private fun Bitmap.ensureShaderSafe(): Bitmap {
-    // Hardware bitmaps are supported inside BitmapShader on API 28+, keep as-is to avoid allocation;
-    // only check non-recycled state.
-    return this
+    if (isRecycled) return this
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && config == Bitmap.Config.HARDWARE) {
+        copy(Bitmap.Config.ARGB_8888, false) ?: this
+    } else {
+        this
+    }
 }
 
+private const val MELT_INTENSITY = 0.55f
+private const val MELT_SCALE = 2.4f
+private const val MELT_ABERRATION = 0.35f
+
+/**
+ * Exact AGSL port of Convx/Melora's MorphSlider Melt shader: shared fbm noise field displaces both
+ * outgoing and incoming covers, and the same noise gates the reveal threshold while chromatic R/B
+ * aberration peaks mid-morph.
+ */
 private const val MELT_SHADER_SOURCE = """
 uniform shader tCurrent;
 uniform shader tNext;
@@ -106,100 +124,92 @@ uniform float uAberration;
 uniform float uTime;
 uniform float uFitMode;
 
-float2 hash2(float2 p) {
-    p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)));
-    return fract(sin(p) * 43758.5453123);
+float hash21(float2 p) {
+    float3 p3 = fract(p.xyx * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
 }
 
 float noise(float2 p) {
     float2 i = floor(p);
     float2 f = fract(p);
     float2 u = f * f * (3.0 - 2.0 * f);
-    float a = hash2(i).x;
-    float b = hash2(i + float2(1.0, 0.0)).x;
-    float c = hash2(i + float2(0.0, 1.0)).x;
-    float d = hash2(i + float2(1.0, 1.0)).x;
+    float a = hash21(i);
+    float b = hash21(i + float2(1.0, 0.0));
+    float c = hash21(i + float2(0.0, 1.0));
+    float d = hash21(i + float2(1.0, 1.0));
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
 float fbm(float2 p) {
     float v = 0.0;
     float a = 0.5;
-    float2 shift = float2(100.0, 100.0);
     for (int i = 0; i < 5; i++) {
         v += a * noise(p);
-        p = p * 2.0 + shift;
+        p *= 2.0;
         a *= 0.5;
     }
     return v;
 }
 
-float2 sampleCoord(float2 uv, float2 canvasSize, float2 texSize) {
-    float canvasAspect = canvasSize.x / max(canvasSize.y, 1.0);
-    float texAspect = texSize.x / max(texSize.y, 1.0);
-    float2 scale = float2(1.0, 1.0);
+float2 sampleCoord(float2 uv, float2 res, float2 img) {
+    float rA = res.x / max(res.y, 1.0);
+    float iA = img.x / max(img.y, 1.0);
+    float2 s = float2(1.0, 1.0);
+    float ratio = rA / max(iA, 0.0001);
     if (uFitMode < 0.5) {
-        if (texAspect > canvasAspect) {
-            scale.x = canvasAspect / texAspect;
+        if (ratio > 1.0) {
+            s.y = 1.0 / ratio;
         } else {
-            scale.y = texAspect / canvasAspect;
+            s.x = ratio;
         }
     } else {
-        if (texAspect > canvasAspect) {
-            scale.y = texAspect / canvasAspect;
+        if (ratio > 1.0) {
+            s.x = ratio;
         } else {
-            scale.x = canvasAspect / texAspect;
+            s.y = 1.0 / ratio;
         }
     }
-    float2 mapped = (uv - 0.5) * scale + 0.5;
-    return clamp(mapped, float2(0.0), float2(1.0)) * texSize;
-}
-
-half4 sampleCurrent(float2 uv) {
-    return tCurrent.eval(sampleCoord(uv, uResolution, uCurrentSize));
-}
-
-half4 sampleNext(float2 uv) {
-    return tNext.eval(sampleCoord(uv, uResolution, uNextSize));
+    float2 mapped = (uv - 0.5) * s + 0.5;
+    return clamp(mapped, float2(0.0), float2(1.0)) * img;
 }
 
 half4 main(float2 fragCoord) {
     float2 uv = fragCoord / max(uResolution, float2(1.0));
     float p = clamp(uProgress, 0.0, 1.0);
-    if (p <= 0.0001) return sampleCurrent(uv);
-    if (p >= 0.9999) return sampleNext(uv);
+    if (p <= 0.0001) return tCurrent.eval(sampleCoord(uv, uResolution, uCurrentSize));
+    if (p >= 0.9999) return tNext.eval(sampleCoord(uv, uResolution, uNextSize));
 
-    float bell = sin(p * 3.14159265);
-    float2 q = float2(
-        fbm(uv * uScale + float2(0.0, uTime * 0.14)),
-        fbm(uv * uScale + float2(5.2, -uTime * 0.11))
+    float env = sin(p * 3.14159265359);
+    float nn = fbm(uv * uScale + uTime * 0.03);
+    float warp = fbm(uv * uScale * 1.7 - uTime * 0.02);
+    float2 g = float2(nn, warp) - 0.5;
+
+    float2 uvC = uv + g * uIntensity * 0.5 * p;
+    float2 uvN = uv - g * uIntensity * 0.5 * (1.0 - p);
+    float m = smoothstep(nn - 0.15, nn + 0.15, p);
+
+    float2 sC = sampleCoord(uvC, uResolution, uCurrentSize);
+    float2 sN = sampleCoord(uvN, uResolution, uNextSize);
+
+    float2 caPxC = float2(uAberration * env * 0.03 * uCurrentSize.x, 0.0);
+    float2 caPxN = float2(uAberration * env * 0.03 * uNextSize.x, 0.0);
+
+    half4 baseC = tCurrent.eval(sC);
+    half3 colC = half3(
+        tCurrent.eval(clamp(sC + caPxC, float2(0.0), uCurrentSize)).r,
+        baseC.g,
+        tCurrent.eval(clamp(sC - caPxC, float2(0.0), uCurrentSize)).b
     );
-    float2 r = float2(
-        fbm(uv * uScale + 3.2 * q + float2(1.7, 9.2)),
-        fbm(uv * uScale + 3.2 * q + float2(8.3, 2.8))
+
+    half4 baseN = tNext.eval(sN);
+    half3 colN = half3(
+        tNext.eval(clamp(sN + caPxN, float2(0.0), uNextSize)).r,
+        baseN.g,
+        tNext.eval(clamp(sN - caPxN, float2(0.0), uNextSize)).b
     );
-    float nn = clamp(fbm(uv * uScale + 1.8 * r), 0.16, 0.84);
 
-    float2 flow = (r - 0.5) * uIntensity * bell * 0.24;
-    float2 uvCur = clamp(uv + flow * p, float2(0.0), float2(1.0));
-    float2 uvNxt = clamp(uv - flow * (1.0 - p), float2(0.0), float2(1.0));
-
-    float ca = uAberration * bell * 0.018;
-    float2 dir = (r - 0.5) * ca;
-
-    half4 colCur;
-    colCur.r = sampleCurrent(clamp(uvCur + dir, float2(0.0), float2(1.0))).r;
-    colCur.g = sampleCurrent(uvCur).g;
-    colCur.b = sampleCurrent(clamp(uvCur - dir, float2(0.0), float2(1.0))).b;
-    colCur.a = sampleCurrent(uvCur).a;
-
-    half4 colNxt;
-    colNxt.r = sampleNext(clamp(uvNxt - dir, float2(0.0), float2(1.0))).r;
-    colNxt.g = sampleNext(uvNxt).g;
-    colNxt.b = sampleNext(clamp(uvNxt + dir, float2(0.0), float2(1.0))).b;
-    colNxt.a = sampleNext(uvNxt).a;
-
-    float mask = smoothstep(nn - 0.15, nn + 0.15, p);
-    return mix(colCur, colNxt, half(mask));
+    half3 col = mix(colC, colN, half(m));
+    return half4(col, mix(baseC.a, baseN.a, half(m)));
 }
 """

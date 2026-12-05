@@ -23,4 +23,8 @@ object AutoMixStateHolder {
     fun update(state: AutoMixState) {
         mutableState.value = state
     }
+
+    fun setEnabled(enabled: Boolean) {
+        mutableState.value = mutableState.value.copy(enabled = enabled, isMixing = if (enabled) mutableState.value.isMixing else false)
+    }
 }

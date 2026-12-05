@@ -632,7 +632,10 @@ internal fun MiniPlayerCard(
     showVideo: Boolean,
     focusRequester: FocusRequester?,
 ) {
-    val miniPlayerBlurRadiusPx = with(LocalDensity.current) { 60.dp.toPx() }
+    val miniPlayerBlurRadiusPx =
+        with(LocalDensity.current) {
+            (Settings.shared.liquidGlassBlur.coerceIn(0f, 80f) * 1.4f).dp.toPx()
+        }
     val previousLabel = stringResource(Res.string.previous)
     val nextLabel = stringResource(Res.string.next)
     val isTv = LocalIsTv.current

@@ -54,7 +54,7 @@ internal class AndroidQueueTransitions(
 ) {
     companion object {
         private const val TAG = "MusicService"
-        private const val NEXT_RENDER_WAIT_TIMEOUT_MS = 5_000L
+        private const val NEXT_RENDER_WAIT_TIMEOUT_MS = 8_000L
     }
 
     private var nextTrackPreloadJob: Job? = null
@@ -432,15 +432,6 @@ internal class AndroidQueueTransitions(
                     if (advanceAfterAbort) onAdvance()
                     return@launch
                 }
-                val playerDurationMs = player.duration.value
-                if (!isPreloadedPlaybackModeCurrent() || !player.startNextPlayback()) {
-                    val advanceAfterAbort = crossfadeCompletionGuard.takeConsumedCompletion()
-                    crossfadeCompletionGuard.clear()
-                    cancelNextTrackPreload(resetAttempt = false)
-                    isCrossfading = false
-                    if (advanceAfterAbort) onAdvance()
-                    return@launch
-                }
                 val renderWaitStartedAt = SystemClock.elapsedRealtime()
                 while (
                     isActive && isPreloadedPlaybackModeCurrent() && player.isPreloadedPlaybackActive(token) &&
@@ -452,7 +443,9 @@ internal class AndroidQueueTransitions(
                 if (!isPreloadedPlaybackModeCurrent() || !player.isPreloadedPlaybackActive(token) || !player.isNextPlaybackRendering) {
                     val advanceAfterAbort = crossfadeCompletionGuard.takeConsumedCompletion()
                     crossfadeCompletionGuard.clear()
-                    cancelNextTrackPreload()
+                    if (!isPreloadedPlaybackModeCurrent() || !player.isPreloadedPlaybackActive(token)) {
+                        cancelNextTrackPreload()
+                    }
                     isCrossfading = false
                     crossfadeJob = null
                     if (advanceAfterAbort) onAdvance()
