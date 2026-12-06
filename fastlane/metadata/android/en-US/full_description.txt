@@ -1,21 +1,12 @@
-Material 3 YouTube Music client for Android
+Baobei is an ad-free, open-source YouTube Music client for Android crafted with Liquid Glass UI, smooth Melt transitions, and an offline & live Auto-Mix DJ engine.
 
 Features:
 
-- Blazingly fast interruption-free YouTube Music playback
-- YouTube Music login support, logged-out users can also fully enjoy the app
-- **Material 3 Expressive** design
-- **Discord Rich Presence**, Scrobbling thru **Last.fm and Listenbrainz**
-- **No ads**, ever
-- Listen Together with other people online in real-time
-- Casting to **Google Cast**, F-Cast, SONOS devices, and over DLNA
-- Importing backups/playlists from 29+ other clients and 6 different services
-- Music recognition thru **Shazam**
-- Fast custom lyrics provider, lyrics translations and romanization support
-- Translations in over 15 languages
-- **Video playback** support
-- Extensive content filtering
-- **Canvas from Apple Music**, Spotify, and YouTube Music
-- Multiple player, thumbnail, miniplayer, and background types to choose from
-- Custom font and app icon support
-- ... and much more!
+- Ad-free YouTube Music streaming and offline library management
+- Hardware-accelerated Liquid Glass blur across navigation bars, top bars, MiniPlayer, and player sheets (adjustable intensity, live GPU composition)
+- Force 120 Hz display & GPU rendering toggle for fluid animations
+- Smooth Melt artwork & glow transitions across the player
+- Offline & live Auto-Mix DJ engine with BPM beat-matching, Camelot harmonic key shift, bass swap, sync delay, and reverb/creative FX tuning
+- Natural-language AI DJ Mix generator & instant Spotify / Apple Music / playlist URL import
+- App-internal library & download storage (keeps downloaded songs and covers inside Baobei without cluttering your gallery)
+- Synced lyrics with translation & romanization, Listen Together, Last.fm / ListenBrainz scrobbling, and Google Cast / DLNA support

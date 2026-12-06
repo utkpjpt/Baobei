@@ -1,11 +1,9 @@
-# Security policy
+# Security Policy
 
-## Supported versions
+## Supported Versions
 
-Only the latest release receives security fixes.
+Only the latest release of **Baobei** (`utkpjpt/Baobei`) receives security updates and fixes.
 
-## Reporting a vulnerability
+## Reporting a Vulnerability
 
-Do not report security vulnerabilities in public issues.
-
-Email security@metrolist.cc with a description of the issue, the affected version and steps to reproduce it. We will acknowledge your report and update you as we work on a fix.
+Please do not disclose security vulnerabilities in public issues. Open a private security advisory on [utkpjpt/Baobei](https://github.com/utkpjpt/Baobei/security/advisories/new) with a clear description of the issue, affected version, and reproduction steps.
