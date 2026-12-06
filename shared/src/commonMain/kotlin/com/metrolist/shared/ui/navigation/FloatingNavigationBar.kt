@@ -128,7 +128,7 @@ private fun <T> FloatingNavigationBar(
             shape = CircleShape,
             color = LiquidGlassDefaults.barContainerColor(),
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = FloatingBarShadow,
+            shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
         ) {
             Row(
                 modifier = Modifier.wrapContentWidth().padding(horizontal = 8.dp),
@@ -173,7 +173,7 @@ private fun <T> FloatingNavigationBar(
                 shape = CircleShape,
                 color = container,
                 contentColor = content,
-                shadowElevation = FloatingBarShadow,
+                shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                     Icon(

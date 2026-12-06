@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.os.Trace
 import android.util.Log
+import android.view.View
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -28,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -276,11 +279,73 @@ class MainActivity : ComponentActivity() {
             }
     }
 
+    private fun applyRefreshAndGpuComposition(force120Hz: Boolean) {
+        try {
+            if (force120Hz) {
+                window.setFlags(
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                )
+                window.decorView.setLayerType(View.LAYER_TYPE_NONE, null)
+            }
+            val currentDisplay =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    display
+                } else {
+                    @Suppress("DEPRECATION")
+                    windowManager.defaultDisplay
+                }
+            val currentMode = currentDisplay?.mode
+            val sameResolutionModes =
+                currentDisplay
+                    ?.supportedModes
+                    ?.filter { mode ->
+                        currentMode == null ||
+                            (mode.physicalWidth == currentMode.physicalWidth && mode.physicalHeight == currentMode.physicalHeight)
+                    }
+                    .orEmpty()
+            val targetMode =
+                sameResolutionModes
+                    .filter { it.refreshRate >= 119.5f }
+                    .minByOrNull { it.refreshRate }
+                    ?: sameResolutionModes.maxByOrNull { it.refreshRate }
+            val layoutParams = window.attributes
+            val updated =
+                if (force120Hz) {
+                    val targetRate = targetMode?.refreshRate ?: 120f
+                    val targetModeId = targetMode?.modeId ?: 0
+                    val changed =
+                        layoutParams.preferredDisplayModeId != targetModeId ||
+                            layoutParams.preferredRefreshRate != targetRate
+                    layoutParams.preferredDisplayModeId = targetModeId
+                    layoutParams.preferredRefreshRate = targetRate
+                    changed
+                } else {
+                    val changed =
+                        layoutParams.preferredDisplayModeId != 0 ||
+                            layoutParams.preferredRefreshRate != 0f
+                    layoutParams.preferredDisplayModeId = 0
+                    layoutParams.preferredRefreshRate = 0f
+                    changed
+                }
+            if (updated) {
+                window.attributes = layoutParams
+            }
+        } catch (_: Throwable) {
+            // Ignore display-mode override failures on unsupported OEM windows.
+        }
+    }
+
     private fun showContent() {
         if (navigationRestoration.shouldResetLibraryFilter(Settings.shared.defaultOpenTab)) {
             Settings.shared.libraryFilter = LibraryFilterType.DEFAULT
         }
+        applyRefreshAndGpuComposition(Settings.shared.force120Hz)
         setContent {
+            val force120Hz = Settings.shared.force120Hz
+            LaunchedEffect(force120Hz) {
+                applyRefreshAndGpuComposition(force120Hz)
+            }
             val systemDensity = LocalDensity.current
             val windowSize = LocalWindowInfo.current.containerDpSize
             val safeInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)

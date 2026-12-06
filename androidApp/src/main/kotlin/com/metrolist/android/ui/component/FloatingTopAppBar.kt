@@ -44,14 +44,16 @@ private val FloatingBarElementShadow = 4.dp
 
 /** Modifier that makes any 48dp action (such as the account button) look like a floating circle. */
 @Composable
-fun Modifier.floatingBarCircle(): Modifier =
-    this
+fun Modifier.floatingBarCircle(): Modifier {
+    val glassBlurActive = LiquidGlassDefaults.isBackdropBlurActive()
+    return this
         .size(FloatingBarElementSize)
-        .shadow(FloatingBarElementShadow, CircleShape)
+        .then(if (glassBlurActive) Modifier else Modifier.shadow(FloatingBarElementShadow, CircleShape))
         .liquidGlassBackground(
             shape = CircleShape,
             baseColor = LiquidGlassDefaults.barContainerColor(base = MaterialTheme.colorScheme.surfaceContainerHigh),
         )
+}
 
 /**
  * Icon button used by the top bar. Renders as a plain [IconButton] in the classic top bar,
@@ -65,12 +67,13 @@ fun TopBarIconButton(
     content: @Composable () -> Unit,
 ) {
     if (floating) {
+        val glassBlurActive = LiquidGlassDefaults.isBackdropBlurActive()
         FilledTonalIconButton(
             onClick = onClick,
             modifier =
                 modifier
                     .size(FloatingBarElementSize)
-                    .shadow(FloatingBarElementShadow, CircleShape)
+                    .then(if (glassBlurActive) Modifier else Modifier.shadow(FloatingBarElementShadow, CircleShape))
                     .liquidGlassOverlay(CircleShape),
             shape = CircleShape,
             colors =
@@ -119,7 +122,7 @@ fun FloatingTopAppBar(
             shape = CircleShape,
             color = LiquidGlassDefaults.barContainerColor(base = MaterialTheme.colorScheme.surfaceContainerHigh),
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = FloatingBarElementShadow,
+            shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarElementShadow,
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 20.dp),

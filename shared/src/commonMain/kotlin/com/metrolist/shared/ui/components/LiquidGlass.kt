@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,8 +46,8 @@ import com.metrolist.shared.ui.utils.supportsNativeBlur
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private const val LIQUID_GLASS_BLUR_DOWNSAMPLE = 0.35f
-private const val LIQUID_GLASS_DP_PER_UNIT = 0.45f
+private const val LIQUID_GLASS_BLUR_DOWNSAMPLE = 0.25f
+private const val LIQUID_GLASS_DP_PER_UNIT = 0.50f
 
 @Composable
 internal fun rememberManagedGraphicsLayer(): GraphicsLayer {
@@ -61,30 +62,42 @@ internal fun rememberManagedGraphicsLayer(): GraphicsLayer {
 @Stable
 class LiquidGlassBackdropState internal constructor(
     internal val sourceLayer: GraphicsLayer,
+    internal val blurredLayer: GraphicsLayer,
 ) {
     internal var rootOffset by mutableStateOf(Offset.Zero)
-    internal var hasFrame by mutableStateOf(false)
+    internal var blurredSize by mutableStateOf(Size.Zero)
+    internal var blurredIntSize by mutableStateOf(IntSize.Zero)
+    private var nextTick = 0L
+    internal var frameTick by mutableLongStateOf(0L)
+
+    internal fun advanceFrameTick() {
+        frameTick = ++nextTick
+    }
 }
 
 val LocalLiquidGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState?> { null }
 
 @Composable
 fun rememberLiquidGlassBackdropState(): LiquidGlassBackdropState {
-    val layer = rememberManagedGraphicsLayer()
-    return remember(layer) { LiquidGlassBackdropState(layer) }
+    val sourceLayer = rememberManagedGraphicsLayer()
+    val blurredLayer = rememberManagedGraphicsLayer()
+    return remember(sourceLayer, blurredLayer) { LiquidGlassBackdropState(sourceLayer, blurredLayer) }
 }
 
 /**
- * Records background content on the GPU RenderThread without CPU copies so floating Liquid Glass
- * bars and overlays above this container can sample and blur it efficiently.
+ * Records background content on the GPU RenderThread and prepares a single downsampled GPU-blurred
+ * backdrop layer per draw pass so floating navigation, top bar, and mini-player blur live content.
  */
 @Composable
 fun Modifier.liquidGlassBackdropSource(state: LiquidGlassBackdropState): Modifier {
-    val active = supportsNativeBlur() && Settings.shared.liquidGlassBlur > 0.5f
+    val blurStrength = Settings.shared.liquidGlassBlur
+    val active = supportsNativeBlur() && blurStrength > 0.5f
     if (!active) {
-        state.hasFrame = false
+        state.blurredSize = Size.Zero
+        state.blurredIntSize = IntSize.Zero
         return this
     }
+    val blurRadiusPx = liquidGlassBlurRadiusPx(LocalDensity.current, blurStrength)
     return this
         .onGloballyPositioned { coords ->
             if (coords.isAttached) {
@@ -94,8 +107,19 @@ fun Modifier.liquidGlassBackdropSource(state: LiquidGlassBackdropState): Modifie
             state.sourceLayer.record {
                 this@drawWithContent.drawContent()
             }
-            state.hasFrame = true
             drawLayer(state.sourceLayer)
+            val dsW = max(1, (size.width * LIQUID_GLASS_BLUR_DOWNSAMPLE).roundToInt())
+            val dsH = max(1, (size.height * LIQUID_GLASS_BLUR_DOWNSAMPLE).roundToInt())
+            val sigmaPx = (blurRadiusPx * LIQUID_GLASS_BLUR_DOWNSAMPLE).coerceIn(1f, 64f)
+            state.blurredLayer.renderEffect = BlurEffect(sigmaPx, sigmaPx, TileMode.Clamp)
+            state.blurredLayer.record(size = IntSize(dsW, dsH)) {
+                scale(scaleX = LIQUID_GLASS_BLUR_DOWNSAMPLE, scaleY = LIQUID_GLASS_BLUR_DOWNSAMPLE, pivot = Offset.Zero) {
+                    drawLayer(state.sourceLayer)
+                }
+            }
+            state.blurredSize = size
+            state.blurredIntSize = IntSize(dsW, dsH)
+            state.advanceFrameTick()
         }
 }
 
@@ -106,62 +130,53 @@ internal fun liquidGlassBlurRadiusPx(
 
 internal fun DrawScope.drawBlurredBackdropRegion(
     backdrop: LiquidGlassBackdropState,
-    blurLayer: GraphicsLayer,
     elementRootOffset: Offset,
-    targetRect: Rect,
     blurRadiusPx: Float,
     clipOutline: Outline? = null,
 ) {
-    if (!backdrop.hasFrame || blurRadiusPx <= 0.5f || targetRect.width <= 1f || targetRect.height <= 1f) return
-    val dsW = max(1, (targetRect.width * LIQUID_GLASS_BLUR_DOWNSAMPLE).roundToInt())
-    val dsH = max(1, (targetRect.height * LIQUID_GLASS_BLUR_DOWNSAMPLE).roundToInt())
-    val sigmaPx = (blurRadiusPx * LIQUID_GLASS_BLUR_DOWNSAMPLE).coerceIn(1f, 64f)
-    blurLayer.renderEffect = BlurEffect(sigmaPx, sigmaPx, TileMode.Clamp)
-    val dx = elementRootOffset.x + targetRect.left - backdrop.rootOffset.x
-    val dy = elementRootOffset.y + targetRect.top - backdrop.rootOffset.y
-    blurLayer.record(size = IntSize(dsW, dsH)) {
-        scale(scaleX = LIQUID_GLASS_BLUR_DOWNSAMPLE, scaleY = LIQUID_GLASS_BLUR_DOWNSAMPLE, pivot = Offset.Zero) {
-            translate(left = -dx, top = -dy) {
-                drawLayer(backdrop.sourceLayer)
-            }
-        }
+    // Observe frameTick in draw phase so overlays update live as content scrolls underneath.
+    backdrop.frameTick
+    val srcSize = backdrop.blurredSize
+    val dsSize = backdrop.blurredIntSize
+    if (blurRadiusPx <= 0.5f || srcSize.width <= 1f || srcSize.height <= 1f || dsSize.width <= 0 || dsSize.height <= 0) {
+        return
     }
-    val drawScaled: DrawScope.() -> Unit = {
-        translate(left = targetRect.left, top = targetRect.top) {
-            scale(
-                scaleX = targetRect.width / dsW.toFloat(),
-                scaleY = targetRect.height / dsH.toFloat(),
-                pivot = Offset.Zero,
-            ) {
-                drawLayer(blurLayer)
+    val dx = elementRootOffset.x - backdrop.rootOffset.x
+    val dy = elementRootOffset.y - backdrop.rootOffset.y
+    val sx = srcSize.width / dsSize.width.toFloat()
+    val sy = srcSize.height / dsSize.height.toFloat()
+    val drawAligned: DrawScope.() -> Unit = {
+        translate(left = -dx, top = -dy) {
+            scale(scaleX = sx, scaleY = sy, pivot = Offset.Zero) {
+                drawLayer(backdrop.blurredLayer)
             }
         }
     }
     when (clipOutline) {
-        null -> drawScaled()
+        null -> drawAligned()
         is Outline.Rectangle ->
             clipRect(clipOutline.rect.left, clipOutline.rect.top, clipOutline.rect.right, clipOutline.rect.bottom) {
-                drawScaled()
+                drawAligned()
             }
         is Outline.Rounded -> {
             val path = Path().apply { addRoundRect(clipOutline.roundRect) }
-            clipPath(path) { drawScaled() }
+            clipPath(path) { drawAligned() }
         }
-        is Outline.Generic -> clipPath(clipOutline.path) { drawScaled() }
+        is Outline.Generic -> clipPath(clipOutline.path) { drawAligned() }
     }
 }
 
 /**
  * Shared GPU-accelerated Liquid Glass surface styling for Baobei.
  *
- * Uses `drawWithCache` + downsampled `GraphicsLayer` `BlurEffect` when a [LocalLiquidGlassBackdrop]
- * host is active, defaulting to intensity 43 with minimal CPU/GPU overhead.
+ * Uses `drawWithCache` + shared downsampled GPU `GraphicsLayer` `BlurEffect` when a
+ * [LocalLiquidGlassBackdrop] host is active (default intensity 43).
  */
 object LiquidGlassDefaults {
     const val DARK_SURFACE_ALPHA = 0.62f
     const val LIGHT_SURFACE_ALPHA = 0.74f
-    const val DARK_BLURRED_SURFACE_ALPHA = 0.46f
-    const val LIGHT_BLURRED_SURFACE_ALPHA = 0.58f
+    const val DARK_BLURRED_SURFACE_ALPHA = 0.34f
+    const val LIGHT_BLURRED_SURFACE_ALPHA = 0.48f
     const val DARK_CARD_ALPHA = 0.56f
     const val LIGHT_CARD_ALPHA = 0.70f
     const val DARK_CONTROL_ALPHA = 0.44f
@@ -226,10 +241,9 @@ fun Modifier.liquidGlassOverlay(
     val backdrop = if (enableBackdropBlur && supportsNativeBlur()) LocalLiquidGlassBackdrop.current else null
     val blurStrength = Settings.shared.liquidGlassBlur
     val blurRadiusPx = if (backdrop != null && blurStrength > 0.5f) liquidGlassBlurRadiusPx(LocalDensity.current, blurStrength) else 0f
-    val blurLayer = if (backdrop != null && blurRadiusPx > 0.5f) rememberManagedGraphicsLayer() else null
     var rootOffset by remember(backdrop) { mutableStateOf(Offset.Zero) }
     val tracked =
-        if (backdrop != null && blurLayer != null) {
+        if (backdrop != null && blurRadiusPx > 0.5f) {
             onGloballyPositioned { coords ->
                 if (coords.isAttached) {
                     rootOffset = coords.positionInRoot()
@@ -272,12 +286,10 @@ fun Modifier.liquidGlassOverlay(
         val strokeStyle = Stroke(width = strokePx)
 
         onDrawWithContent {
-            if (backdrop != null && blurLayer != null && blurRadiusPx > 0.5f) {
+            if (backdrop != null && blurRadiusPx > 0.5f) {
                 drawBlurredBackdropRegion(
                     backdrop = backdrop,
-                    blurLayer = blurLayer,
                     elementRootOffset = rootOffset,
-                    targetRect = Rect(Offset.Zero, size),
                     blurRadiusPx = blurRadiusPx,
                     clipOutline = outline,
                 )
@@ -306,10 +318,9 @@ fun Modifier.liquidGlassBackground(
     val backdrop = if (enableBackdropBlur && supportsNativeBlur()) LocalLiquidGlassBackdrop.current else null
     val blurStrength = Settings.shared.liquidGlassBlur
     val blurRadiusPx = if (backdrop != null && blurStrength > 0.5f) liquidGlassBlurRadiusPx(LocalDensity.current, blurStrength) else 0f
-    val blurLayer = if (backdrop != null && blurRadiusPx > 0.5f) rememberManagedGraphicsLayer() else null
     var rootOffset by remember(backdrop) { mutableStateOf(Offset.Zero) }
     val tracked =
-        if (backdrop != null && blurLayer != null) {
+        if (backdrop != null && blurRadiusPx > 0.5f) {
             onGloballyPositioned { coords ->
                 if (coords.isAttached) {
                     rootOffset = coords.positionInRoot()
@@ -352,12 +363,10 @@ fun Modifier.liquidGlassBackground(
         val strokeStyle = Stroke(width = strokePx)
 
         onDrawWithContent {
-            if (backdrop != null && blurLayer != null && blurRadiusPx > 0.5f) {
+            if (backdrop != null && blurRadiusPx > 0.5f) {
                 drawBlurredBackdropRegion(
                     backdrop = backdrop,
-                    blurLayer = blurLayer,
                     elementRootOffset = rootOffset,
-                    targetRect = Rect(Offset.Zero, size),
                     blurRadiusPx = blurRadiusPx,
                     clipOutline = outline,
                 )

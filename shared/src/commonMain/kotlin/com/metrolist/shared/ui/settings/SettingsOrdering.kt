@@ -61,6 +61,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "dynamicTheme",
                         "paletteStyle",
                         "liquidGlassBlur",
+                        "force120Hz",
                         "fonts",
                         "appIcon",
                     )

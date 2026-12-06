@@ -471,6 +471,7 @@ class Settings(
     var floatingNavBar by preference(FloatingNavBarKey, true)
     var floatingTopBar by preference(FloatingTopBarKey, true)
     var liquidGlassBlur by preference(43f)
+    var force120Hz by preference(true)
     var floatingSearch by preference(false)
     var voiceSearchEnabled by preference(VoiceSearchEnabledKey, true)
 

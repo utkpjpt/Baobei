@@ -5872,4 +5872,7 @@
     <string name="automix_delay_slapback">Slapback</string>
     <string name="import_quick_link">Paste playlist link</string>
     <string name="import_quick_link_desc">Instant import from any Spotify, Apple Music, YouTube, Deezer, Tidal, or Amazon URL</string>
+    <string name="force_120hz">Force 120 Hz &amp; GPU composition</string>
+    <string name="force_120hz_desc">Lock display to highest refresh rate (up to 120 Hz) and enforce GPU hardware rendering</string>
+    <string name="about_dedication">For my loved ones.</string>
 </resources>

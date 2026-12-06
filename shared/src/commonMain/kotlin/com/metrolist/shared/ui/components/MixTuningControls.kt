@@ -46,6 +46,8 @@ import com.metrolist.shared.generated.resources.automix_reverb_style
 import com.metrolist.shared.generated.resources.automix_style_auto
 import com.metrolist.shared.generated.resources.crossfade
 import com.metrolist.shared.generated.resources.crossfade_duration
+import com.metrolist.shared.generated.resources.force_120hz
+import com.metrolist.shared.generated.resources.force_120hz_desc
 import com.metrolist.shared.generated.resources.liquid_glass_blur
 import com.metrolist.shared.generated.resources.mix_and_glass_title
 import com.metrolist.shared.generated.resources.seconds
@@ -210,6 +212,13 @@ fun MixTuningControlsColumn(
                 )
             }
         }
+
+        MixToggleRow(
+            title = stringResource(Res.string.force_120hz),
+            description = stringResource(Res.string.force_120hz_desc),
+            checked = settings.force120Hz,
+            onCheckedChange = { settings.force120Hz = it },
+        )
 
         if (showAutoMixOptions && showEffectChips && settings.creativeTransitionsEnabled) {
             val reverbStyles =

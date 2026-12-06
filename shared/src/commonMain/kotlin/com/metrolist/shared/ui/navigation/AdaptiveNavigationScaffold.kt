@@ -40,6 +40,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.RectangleShape
+import com.metrolist.shared.ui.components.LiquidGlassDefaults
+import com.metrolist.shared.ui.components.liquidGlassBackground
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -715,10 +718,13 @@ private fun <T> SlimNavigationBarContent(
     ShortNavigationBar(
         modifier =
             Modifier
-                .background(containerColor)
+                .liquidGlassBackground(
+                    RectangleShape,
+                    baseColor = LiquidGlassDefaults.barContainerColor(containerColor),
+                )
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
                 .height(56.dp),
-        containerColor = containerColor,
+        containerColor = Color.Transparent,
         windowInsets = WindowInsets(0),
         arrangement =
             if (isCompact) {

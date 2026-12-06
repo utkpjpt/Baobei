@@ -187,6 +187,12 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 steps = 79,
                 description = stringResource(Res.string.liquid_glass_blur_desc),
             ) { settings.liquidGlassBlur = it.roundToInt().toFloat() }
+            switch(
+                id = "force120Hz",
+                title = stringResource(Res.string.force_120hz),
+                description = stringResource(Res.string.force_120hz_desc),
+                checked = settings.force120Hz,
+            ) { settings.force120Hz = it }
             if (SettingsPageId.FONTS in host.availablePages) {
                 navigation(
                     id = "fonts",

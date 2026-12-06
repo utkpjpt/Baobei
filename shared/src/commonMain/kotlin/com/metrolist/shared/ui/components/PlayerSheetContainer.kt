@@ -137,7 +137,7 @@ fun PlayerSheetSurface(
             surfaceModifier
         }
     val surfaceColor = if (container == null) glassColor else Color.Transparent
-    val surfaceElevation = if (container == null) elevation else 0.dp
+    val surfaceElevation = if (container == null && !blurBackdropActive) elevation else 0.dp
     val surfaceBorder = if (container == null) glassBorder else null
     if (onClick == null) {
         Surface(

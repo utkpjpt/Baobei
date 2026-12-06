@@ -223,7 +223,6 @@ fun BottomSheet(
     val glassBlurStrength = Settings.shared.liquidGlassBlur
     val glassBlurRadiusPx =
         if (glassBackdrop != null && glassBlurStrength > 0.5f) liquidGlassBlurRadiusPx(density, glassBlurStrength) else 0f
-    val glassBlurLayer = if (glassBackdrop != null && glassBlurRadiusPx > 0.5f) rememberManagedGraphicsLayer() else null
     var sheetRootOffset by remember(glassBackdrop) { mutableStateOf(Offset.Zero) }
     val motionScheme = MaterialTheme.motionScheme
     val motion = remember(motionScheme) { PlayerSheetMotion(motionScheme) }
@@ -375,18 +374,10 @@ fun BottomSheet(
                             ).createOutline(size, layoutDirection, this)
                         }
                     if (morphCollapsedContainer) {
-                        if (glassBackdrop != null && glassBlurLayer != null && glassBlurRadiusPx > 0.5f && progress < 0.98f) {
-                            val targetRect =
-                                if (bounds != null) {
-                                    playerSheetBounds(bounds, size, progress)
-                                } else {
-                                    Rect(Offset.Zero, Size(size.width, collapsedHeaderHeight.toPx()))
-                                }
+                        if (glassBackdrop != null && glassBlurRadiusPx > 0.5f && progress < 0.98f) {
                             drawBlurredBackdropRegion(
                                 backdrop = glassBackdrop,
-                                blurLayer = glassBlurLayer,
                                 elementRootOffset = sheetRootOffset,
-                                targetRect = targetRect,
                                 blurRadiusPx = glassBlurRadiusPx * (1f - progress * 0.5f),
                                 clipOutline = outline,
                             )
