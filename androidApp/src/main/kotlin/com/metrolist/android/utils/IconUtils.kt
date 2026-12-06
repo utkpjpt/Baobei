@@ -19,6 +19,7 @@ import com.metrolist.shared.generated.resources.app_icon_haze_dark
 import com.metrolist.shared.generated.resources.app_icon_haze_light
 import com.metrolist.shared.generated.resources.app_icon_leap_dark
 import com.metrolist.shared.generated.resources.app_icon_leap_light
+import com.metrolist.shared.generated.resources.app_icon_melora
 import com.metrolist.shared.generated.resources.app_icon_metromallow
 import com.metrolist.shared.generated.resources.app_icon_original
 import com.metrolist.shared.generated.resources.app_icon_pride_aurora
@@ -143,6 +144,12 @@ enum class AppIcon(
         labelRes = Res.string.app_icon_train_white,
         previewRes = R.drawable.ic_baobei_foreground,
         previewBackgroundRes = R.drawable.app_icon_train_white_background,
+    ),
+    MELORA(
+        aliasName = "MainActivityMelora",
+        labelRes = Res.string.app_icon_melora,
+        previewRes = R.drawable.ic_melora_foreground,
+        previewBackgroundRes = R.drawable.app_icon_melora_background,
     ),
     ;
 

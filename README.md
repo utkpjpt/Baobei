@@ -76,7 +76,7 @@ Baobei renders frosted Liquid Glass surfaces using a shared downsampled `Graphic
 Baobei publishes 64-bit (`arm64-v8a`) Android release APKs (`com.baobei.music`, Android 7.0+ / API 24+):
 
 1. Open the [**Latest Baobei Release**](https://github.com/utkpjpt/Baobei/releases/latest) on GitHub.
-2. Download **`Baobei-v2.1.0.apk`** (or the newest versioned APK).
+2. Download **`Baobei-v2.1.1.apk`** (or the newest versioned APK).
 3. Install the APK on your Android device — future versions can update directly from **Settings → Updates** inside Baobei.
 
 > **Installation note:** See [Android install guide](docs/install/android.md) if you need help enabling unknown app sources or configuring Android Auto.
