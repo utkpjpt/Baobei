@@ -65,17 +65,19 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlin.math.roundToInt
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.LocalPlayerArtworkHandoff
@@ -223,7 +225,6 @@ fun BottomSheet(
     val glassBlurStrength = Settings.shared.liquidGlassBlur
     val glassBlurRadiusPx =
         if (glassBackdrop != null && glassBlurStrength > 0.5f) liquidGlassBlurRadiusPx(density, glassBlurStrength) else 0f
-    var sheetRootOffset by remember(glassBackdrop) { mutableStateOf(Offset.Zero) }
     val motionScheme = MaterialTheme.motionScheme
     val motion = remember(motionScheme) { PlayerSheetMotion(motionScheme) }
     val expandedColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
@@ -323,6 +324,58 @@ fun BottomSheet(
                 }.fillMaxSize(),
         content = background,
     )
+    if (morphCollapsedContainer && !state.isDismissed && glassBackdrop != null && glassBlurRadiusPx > 0.5f && state.progress < 0.98f) {
+        val style = container?.style
+        val progress = state.progress.coerceIn(0f, 1f)
+        val blurCornerRadius = (style?.cornerRadius ?: 16.dp) * (1f - progress)
+        // Place at exact layout coordinates (no graphicsLayer translationY, no Outline.Generic, no shadow)
+        // matching FloatingNavigationBar's working RenderEffect blur node hierarchy.
+        Box(
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .layout { measurable, constraints ->
+                        val b = container?.bounds
+                        val p = state.progress.coerceIn(0f, 1f)
+                        val sheetTopPx = (state.expandedBound - state.value).toPx().coerceAtLeast(0f)
+                        val fallbackH = collapsedHeaderHeight.roundToPx().coerceIn(1, constraints.maxHeight)
+                        val rect =
+                            when {
+                                b != null -> {
+                                    playerSheetBounds(
+                                        b,
+                                        Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+                                        p,
+                                    )
+                                }
+
+                                p < 0.05f -> {
+                                    Rect(0f, 0f, constraints.maxWidth.toFloat(), fallbackH.toFloat())
+                                }
+
+                                else -> {
+                                    Rect(0f, 0f, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                                }
+                            }
+                        val w = rect.width.roundToInt().coerceIn(1, constraints.maxWidth)
+                        val h = rect.height.roundToInt().coerceIn(1, constraints.maxHeight)
+                        val x = rect.left.roundToInt()
+                        val y = (sheetTopPx + rect.top).roundToInt()
+                        val placeable = measurable.measure(Constraints.fixed(w, h))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.placeRelative(x, y)
+                        }
+                    },
+        ) {
+            LiquidGlassBackdropBlurLayer(
+                shape = RoundedCornerShape(blurCornerRadius),
+                modifier = Modifier.fillMaxSize(),
+                blurStrength = glassBlurStrength,
+                backdrop = glassBackdrop,
+                blurScale = 1f - progress * 0.5f,
+            )
+        }
+    }
     Box(
         modifier =
             modifier
@@ -335,9 +388,10 @@ fun BottomSheet(
                     translationY = y
                     val bounds = container?.bounds
                     val style = container?.style
+                    val progress = state.progress.coerceIn(0f, 1f)
                     shape =
                         if (bounds != null && style != null) {
-                            outlineCache.shape(bounds, style, state.progress.coerceIn(0f, 1f))
+                            outlineCache.shape(bounds, style, progress)
                         } else {
                             BottomSheetClipShape(
                                 progress = state.progress,
@@ -346,18 +400,21 @@ fun BottomSheet(
                                         0f
                                     } else {
                                         16.dp.toPx() *
-                                            uiEnhanced(1f, 1f - state.progress.coerceIn(0f, 1f))
+                                            uiEnhanced(1f, 1f - progress)
                                     },
                                 collapsedHeaderHeightPx = collapsedHeaderHeight.toPx(),
                             )
                         }
-                    shadowElevation = if (style != null) style.elevation.toPx() * (1f - state.progress.coerceIn(0f, 0.5f) * 2f) else 0f
+                    val blurActive = morphCollapsedContainer && !state.isDismissed && glassBackdrop != null && glassBlurRadiusPx > 0.5f && progress < 0.98f
+                    shadowElevation =
+                        if (style != null && !blurActive) {
+                            style.elevation.toPx() * (1f - state.progress.coerceIn(0f, 0.5f) * 2f)
+                        } else {
+                            0f
+                        }
                     clip = true
                 }.onGloballyPositioned {
                     container?.coordinates = it
-                    if (it.isAttached && glassBackdrop != null) {
-                        sheetRootOffset = it.positionInRoot()
-                    }
                 }
                 .drawWithContent {
                     val style = container?.style
@@ -374,14 +431,6 @@ fun BottomSheet(
                             ).createOutline(size, layoutDirection, this)
                         }
                     if (morphCollapsedContainer) {
-                        if (glassBackdrop != null && glassBlurRadiusPx > 0.5f && progress < 0.98f) {
-                            drawBlurredBackdropRegion(
-                                backdrop = glassBackdrop,
-                                elementRootOffset = sheetRootOffset,
-                                blurRadiusPx = glassBlurRadiusPx * (1f - progress * 0.5f),
-                                clipOutline = outline,
-                            )
-                        }
                         val color = if (style != null) lerp(style.color, expandedColor, progress) else expandedColor
                         drawOutline(outline, color)
                         if (style != null && progress < 1f) {

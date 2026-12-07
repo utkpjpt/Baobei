@@ -1709,7 +1709,10 @@ fun MetrolistApp(
                                                 modifier =
                                                     Modifier
                                                         .fillMaxSize()
-                                                        .liquidGlassBackdropSource(appGlassBackdrop),
+                                                        .liquidGlassBackdropSource(
+                                                            appGlassBackdrop,
+                                                            surfaceColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                                                        ),
                                             ) {
                                                 Box(
                                                     modifier =
@@ -1885,7 +1888,8 @@ fun MetrolistApp(
                             }
                         }
 
-                        BottomSheet(
+                        CompositionLocalProvider(LocalLiquidGlassBackdrop provides appGlassBackdrop) {
+                            BottomSheet(
                             state = playerBottomSheetState,
                             modifier =
                                 Modifier
@@ -2022,6 +2026,7 @@ fun MetrolistApp(
                                     navigator.navigate(Screen.Integrations)
                                 },
                             )
+                        }
                         }
                     }
 
@@ -2675,10 +2680,15 @@ fun getEntryProvider(
                 onNavigateToPlaylist = { id, thumbnail -> navigator.navigate(Screen.Playlist(id, thumbnailHint = thumbnail)) },
                 onNavigateToPodcast = { podcastId -> navigator.navigate(Screen.Podcast(podcastId)) },
                 onNavigateToPlaylistImport = { navigator.navigate(Screen.PlaylistImport) },
+                onNavigateToWrapped = { navigator.navigate(Screen.Wrapped) },
                 onNavigateToAutoPlaylist = { type ->
-                    // Keep podcast auto playlists on the Library stack so Back returns to the podcast library.
-                    navigator.navigate(Screen.Library)
-                    navigator.navigate(Screen.AutoPlaylist(type))
+                    if (type == "wrapped") {
+                        navigator.navigate(Screen.Wrapped)
+                    } else {
+                        // Keep podcast auto playlists on the Library stack so Back returns to the podcast library.
+                        navigator.navigate(Screen.Library)
+                        navigator.navigate(Screen.AutoPlaylist(type))
+                    }
                 },
             )
         }

@@ -49,8 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
+import com.metrolist.shared.ui.components.LiquidGlassSurfaceBox
 import com.metrolist.shared.ui.components.focusOutline
-import com.metrolist.shared.ui.components.liquidGlassOverlay
 
 val LocalFloatingNavBar = compositionLocalOf { false }
 
@@ -123,25 +123,30 @@ private fun <T> FloatingNavigationBar(
             modifier =
                 Modifier
                     .wrapContentWidth()
-                    .height(FloatingBarHeight)
-                    .liquidGlassOverlay(CircleShape),
+                    .height(FloatingBarHeight),
             shape = CircleShape,
-            color = LiquidGlassDefaults.barContainerColor(),
+            color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
         ) {
-            Row(
-                modifier = Modifier.wrapContentWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            LiquidGlassSurfaceBox(
+                shape = CircleShape,
+                tintColor = LiquidGlassDefaults.barContainerColor(),
+                modifier = Modifier.wrapContentWidth().height(FloatingBarHeight),
             ) {
-                pillItems.forEach { item ->
-                    FloatingNavigationItem(
-                        item = item,
-                        selected = item.key == selectedKey,
-                        onClick = { onSelect(item.key) },
-                        modifier = itemModifier(item.key),
-                    )
+                Row(
+                    modifier = Modifier.wrapContentWidth().align(Alignment.Center).padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    pillItems.forEach { item ->
+                        FloatingNavigationItem(
+                            item = item,
+                            selected = item.key == selectedKey,
+                            onClick = { onSelect(item.key) },
+                            modifier = itemModifier(item.key),
+                        )
+                    }
                 }
             }
         }
@@ -165,21 +170,24 @@ private fun <T> FloatingNavigationBar(
                 modifier =
                     Modifier
                         .size(FloatingBarHeight)
-                        .then(itemModifier(separateItem.key))
-                        .liquidGlassOverlay(
-                            shape = CircleShape,
-                            accentTint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
-                        ),
+                        .then(itemModifier(separateItem.key)),
                 shape = CircleShape,
-                color = container,
+                color = Color.Transparent,
                 contentColor = content,
                 shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = if (selected) separateItem.selectedIcon else separateItem.icon,
-                        contentDescription = separateItem.label,
-                    )
+                LiquidGlassSurfaceBox(
+                    shape = CircleShape,
+                    tintColor = container,
+                    accentTint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = if (selected) separateItem.selectedIcon else separateItem.icon,
+                            contentDescription = separateItem.label,
+                        )
+                    }
                 }
             }
         }

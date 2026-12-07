@@ -9,11 +9,13 @@ package com.metrolist.android.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,10 +36,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
+import com.metrolist.shared.ui.components.LiquidGlassSurfaceBox
 import com.metrolist.shared.ui.components.liquidGlassBackground
-import com.metrolist.shared.ui.components.liquidGlassOverlay
 
 private val FloatingBarElementSize = 48.dp
 private val FloatingBarElementShadow = 4.dp
@@ -68,21 +71,27 @@ fun TopBarIconButton(
 ) {
     if (floating) {
         val glassBlurActive = LiquidGlassDefaults.isBackdropBlurActive()
-        FilledTonalIconButton(
+        Surface(
             onClick = onClick,
             modifier =
                 modifier
                     .size(FloatingBarElementSize)
-                    .then(if (glassBlurActive) Modifier else Modifier.shadow(FloatingBarElementShadow, CircleShape))
-                    .liquidGlassOverlay(CircleShape),
+                    .then(if (glassBlurActive) Modifier else Modifier.shadow(FloatingBarElementShadow, CircleShape)),
             shape = CircleShape,
-            colors =
-                IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = LiquidGlassDefaults.barContainerColor(base = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            content = content,
-        )
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            shadowElevation = 0.dp,
+        ) {
+            LiquidGlassSurfaceBox(
+                shape = CircleShape,
+                tintColor = LiquidGlassDefaults.barContainerColor(base = MaterialTheme.colorScheme.surfaceContainerHigh),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    content()
+                }
+            }
+        }
     } else {
         IconButton(
             onClick = onClick,
@@ -117,21 +126,26 @@ fun FloatingTopAppBar(
             modifier =
                 Modifier
                     .weight(1f)
-                    .height(FloatingBarElementSize)
-                    .liquidGlassOverlay(CircleShape),
+                    .height(FloatingBarElementSize),
             shape = CircleShape,
-            color = LiquidGlassDefaults.barContainerColor(base = MaterialTheme.colorScheme.surfaceContainerHigh),
+            color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarElementShadow,
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            LiquidGlassSurfaceBox(
+                shape = CircleShape,
+                tintColor = LiquidGlassDefaults.barContainerColor(base = MaterialTheme.colorScheme.surfaceContainerHigh),
+                modifier = Modifier.fillMaxSize(),
             ) {
-                title()
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                    // The pill has a fixed height, so the subtitle takes only the space left after the title.
-                    Row(modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) { subtitle() }
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    title()
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                        // The pill has a fixed height, so the subtitle takes only the space left after the title.
+                        Row(modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) { subtitle() }
+                    }
                 }
             }
         }

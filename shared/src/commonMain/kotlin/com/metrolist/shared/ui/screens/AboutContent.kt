@@ -140,6 +140,7 @@ object AboutContributors {
             name = "ZIOLEX VT",
             role = AboutContributorRole.CREATOR,
             githubHandle = "utkpjpt",
+            customAvatarUrl = "https://avatars.githubusercontent.com/u/168955493?v=4&s=512&rev=20261206",
             avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
         )
 

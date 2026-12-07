@@ -42,7 +42,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.RectangleShape
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
-import com.metrolist.shared.ui.components.liquidGlassBackground
+import com.metrolist.shared.ui.components.LiquidGlassSurfaceBox
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -715,24 +715,22 @@ private fun <T> SlimNavigationBarContent(
     itemModifier: @Composable (T) -> Modifier,
     isCompact: Boolean,
 ) {
-    ShortNavigationBar(
-        modifier =
-            Modifier
-                .liquidGlassBackground(
-                    RectangleShape,
-                    baseColor = LiquidGlassDefaults.barContainerColor(containerColor),
-                )
-                .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                .height(56.dp),
-        containerColor = Color.Transparent,
-        windowInsets = WindowInsets(0),
-        arrangement =
-            if (isCompact) {
-                ShortNavigationBarArrangement.EqualWeight
-            } else {
-                ShortNavigationBarArrangement.Centered
-            },
+    LiquidGlassSurfaceBox(
+        shape = RectangleShape,
+        tintColor = LiquidGlassDefaults.barContainerColor(containerColor),
+        modifier = Modifier.fillMaxWidth().windowInsetsPadding(ShortNavigationBarDefaults.windowInsets).height(56.dp),
     ) {
+        ShortNavigationBar(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            windowInsets = WindowInsets(0),
+            arrangement =
+                if (isCompact) {
+                    ShortNavigationBarArrangement.EqualWeight
+                } else {
+                    ShortNavigationBarArrangement.Centered
+                },
+        ) {
         items.forEach { item ->
             val selected = item.key == selectedKey
             ShortNavigationBarItem(
@@ -754,6 +752,7 @@ private fun <T> SlimNavigationBarContent(
                 modifier = itemModifier(item.key),
             )
         }
+    }
     }
 }
 

@@ -50,7 +50,7 @@ val GridCaptionSafeSpace = 8.dp
 @Composable
 fun gridCaptionHeight(largeText: Boolean): Dp =
     with(LocalDensity.current) {
-        val lines = if (largeText) 56.sp.toDp() else 44.sp.toDp()
+        val lines = if (largeText) 60.sp.toDp() else 48.sp.toDp()
         4.dp + lines + GridCaptionSafeSpace
     }
 

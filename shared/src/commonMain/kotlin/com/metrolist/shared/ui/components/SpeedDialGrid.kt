@@ -86,6 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
@@ -488,8 +489,8 @@ fun SpeedDialGridItem(
             }
             Text(
                 text = (item as? SongItem)?.let { SongMetadataState.displayed(it) }?.title ?: displayItem.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 19.sp),
+                fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = if (multilineSongTitle) 3 else 1,
                 overflow = TextOverflow.Ellipsis,

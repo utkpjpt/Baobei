@@ -85,8 +85,13 @@ fun SectionTitle(
     onShuffleClick: (() -> Unit)? = null,
     isWide: Boolean = false,
 ) {
-    val titleStyle = if (isWide) MaterialTheme.typography.headlineMediumEmphasized else MaterialTheme.typography.headlineSmallEmphasized
-    val rowHeight = if (isWide || label != null) 60.dp else 50.dp
+    val titleStyle =
+        if (isWide) {
+            MaterialTheme.typography.headlineLargeEmphasized.copy(fontWeight = FontWeight.Bold)
+        } else {
+            MaterialTheme.typography.headlineMediumEmphasized.copy(fontWeight = FontWeight.Bold)
+        }
+    val rowHeight = if (isWide || label != null) 64.dp else 54.dp
 
     Row(
         modifier =

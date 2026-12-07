@@ -2,11 +2,6 @@
 
 package com.metrolist.shared.ui.wrapped
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +21,6 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.components.rememberDecorativeAnimationPhase
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.wrapped_home_body
 import com.metrolist.shared.generated.resources.wrapped_home_card_dismissed
@@ -100,12 +95,7 @@ private fun WrappedHomeCardContent(
     val content = if (dark) c.onPrimaryContainer else c.onPrimaryFixed
     val badge = if (dark) c.tertiary else c.tertiaryFixedDim
     val onBadge = if (dark) c.onTertiary else c.onTertiaryFixed
-    val turn: State<Float>? =
-        if (wrappedMotionEnabled()) {
-            rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)))
-        } else {
-            null
-        }
+    val phase by rememberDecorativeAnimationPhase(cycleMillis = 24_000, running = wrappedMotionEnabled())
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -122,7 +112,7 @@ private fun WrappedHomeCardContent(
                 Box(
                     Modifier
                         .matchParentSize()
-                        .graphicsLayer { rotationZ = turn?.value ?: 0f }
+                        .graphicsLayer { rotationZ = phase * 360f }
                         .background(badge, MaterialShapes.SoftBurst.toPolygonShape()),
                 )
                 Text(year.takeLast(2), color = onBadge, style = wrappedLabelStyle())

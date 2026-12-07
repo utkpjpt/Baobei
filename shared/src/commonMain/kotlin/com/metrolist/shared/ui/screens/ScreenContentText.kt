@@ -112,6 +112,8 @@ import com.metrolist.shared.generated.resources.use_search_text
 import com.metrolist.shared.generated.resources.use_suggestion
 import com.metrolist.shared.generated.resources.verified_artists
 import com.metrolist.shared.generated.resources.voice_search
+import com.metrolist.shared.generated.resources.wrapped
+import com.metrolist.shared.generated.resources.wrapped_summary
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.settings.Settings
@@ -245,6 +247,14 @@ fun libraryAutoPlaylists(hasNewUploads: Boolean = false): List<LibraryAutoPlayli
                     ),
                 )
             }
+            add(
+                LibraryAutoPlaylist(
+                    "wrapped",
+                    stringResource(Res.string.wrapped),
+                    stringResource(Res.string.wrapped_summary),
+                    MetrolistIcons.Outlined.AutoAwesome,
+                ),
+            )
         }
     return remember(playlists) { playlists }
 }

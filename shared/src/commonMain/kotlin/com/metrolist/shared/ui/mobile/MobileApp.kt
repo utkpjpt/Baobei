@@ -1298,7 +1298,13 @@ fun MobileApp(
                                     onSwipeFeedback = onSwipeFeedback,
                                     onItemClick = ::openItem,
                                     onItemLongClick = { menuItem = it to null },
-                                    onAutoPlaylistClick = { type, title -> open(MobileRoute.SongCollection(type, title)) },
+                                    onAutoPlaylistClick = { type, title ->
+                                        if (type == "wrapped") {
+                                            open(MobileRoute.Wrapped)
+                                        } else {
+                                            open(MobileRoute.SongCollection(type, title))
+                                        }
+                                    },
                                     onCreatePlaylist = playlistWorkflow::showCreate,
                                     onPlayAlbum = ::playAlbum,
                                     modifier = Modifier.fillMaxSize().padding(routePadding),

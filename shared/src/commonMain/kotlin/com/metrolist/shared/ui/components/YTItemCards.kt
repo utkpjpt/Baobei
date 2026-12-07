@@ -652,8 +652,13 @@ fun YTGridItem(
             Text(
                 text = displayedSong?.title ?: item.displayTitle,
                 color = MaterialTheme.colorScheme.onSurface,
-                style = if (largeText) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
+                style =
+                    if (largeText) {
+                        MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 22.sp)
+                    } else {
+                        MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, lineHeight = 20.sp)
+                    },
+                fontWeight = FontWeight.SemiBold,
                 maxLines = if (item is SongItem && !item.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
                 softWrap = item is SongItem && !item.isPodcast && Settings.shared.multilineSongTitles,
                 overflow = TextOverflow.Ellipsis,
@@ -861,7 +866,7 @@ fun YTListItem(
             ListItemTitle(
                 text = displayedSong?.title ?: item.displayTitle,
                 isExplicit = isDesktop && (item as? SongItem)?.isExplicit == true,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 color = contentColor,
                 maxLines = if (item is SongItem && !item.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,

@@ -1469,7 +1469,7 @@ fun PlayerScreen(
                             modifier =
                                 Modifier
                                     .fillMaxSize()
-                                    .liquidGlassBackdropSource(playerGlassBackdrop),
+                                    .liquidGlassBackdropSource(playerGlassBackdrop, surfaceColor = backgroundColor),
                         ) {
                             Box(
                                 modifier =
