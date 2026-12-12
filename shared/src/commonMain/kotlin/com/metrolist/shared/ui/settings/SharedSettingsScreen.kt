@@ -250,6 +250,8 @@ internal fun SharedSettingsRegistryScreen(
                         registry = registry,
                         selectedPageId = registry.pages.firstOrNull { it.id.name == pageStack.firstOrNull() }?.id ?: detailPageId,
                         bottomContentPadding = host.bottomContentPadding,
+                        onOpenUrl = host.onOpenUrl,
+                        onCopyText = host.onCopyText,
                         onPageSelected = { openPage(it) },
                         onSearchResultSelected = { pageId, itemId ->
                             openPage(pageId, highlightedId = itemId)
@@ -447,6 +449,8 @@ private fun CompactSettingsHome(
                 registry = registry,
                 listState = listState,
                 customPageIcons = host.customPageIcons,
+                onOpenUrl = host.onOpenUrl,
+                onCopyText = host.onCopyText,
                 onPageSelected = onPageSelected,
                 onSearchResultSelected = onSearchResultSelected,
                 contentPadding =
@@ -566,6 +570,8 @@ private fun SettingsNavigationPane(
     registry: SettingsUiRegistry,
     selectedPageId: SettingsPageId?,
     bottomContentPadding: Dp,
+    onOpenUrl: ((String) -> Unit)? = null,
+    onCopyText: ((String, String) -> Unit)? = null,
     onPageSelected: (SettingsPageId) -> Unit,
     onSearchResultSelected: (SettingsPageId, String?) -> Unit,
     modifier: Modifier = Modifier,
@@ -582,6 +588,13 @@ private fun SettingsNavigationPane(
                 contentPadding = PaddingValues(bottom = bottomContentPadding),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                item("supportBanner") {
+                    SupportBanner(
+                        onOpenUrl = onOpenUrl,
+                        onCopyText = onCopyText,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
                 registry.rootGroups.filter { it.pages.isNotEmpty() }.forEach { group ->
                     item(group.title) {
                         Text(
@@ -622,6 +635,8 @@ private fun SettingsHomeList(
     registry: SettingsUiRegistry,
     listState: LazyListState,
     customPageIcons: Map<SettingsPageId, @Composable (Color) -> Unit>,
+    onOpenUrl: ((String) -> Unit)? = null,
+    onCopyText: ((String, String) -> Unit)? = null,
     onPageSelected: (SettingsPageId) -> Unit,
     onSearchResultSelected: (SettingsPageId, String?) -> Unit,
     contentPadding: PaddingValues,
@@ -642,6 +657,13 @@ private fun SettingsHomeList(
             )
         }
         if (query.isBlank()) {
+            item("supportBanner") {
+                SupportBanner(
+                    onOpenUrl = onOpenUrl,
+                    onCopyText = onCopyText,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             registry.rootGroups.filter { it.pages.isNotEmpty() }.forEach { group ->
                 item(group.title) {
                     SettingsRootGroup(group, registry, customPageIcons, onPageSelected)

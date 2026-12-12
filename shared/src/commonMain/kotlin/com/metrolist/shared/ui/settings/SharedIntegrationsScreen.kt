@@ -72,6 +72,8 @@ import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.scrobble.ScrobbleProvider
 import com.metrolist.shared.scrobble.ScrobbleSessions
+import com.metrolist.shared.spotifyimport.SpotifyConnectivityManager
+import com.metrolist.shared.spotifyimport.SpotifyConnectionState
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.ui.components.AlertDialog
@@ -107,6 +109,7 @@ data class SharedIntegrationsHost(
     val onShareText: ((String) -> Unit)? = null,
     val onMessage: (String) -> Unit = {},
     val carLightsSettings: List<SettingsGroupRegistration>? = null,
+    val onOpenSpotifyWebView: ((onConnected: (String) -> Unit) -> Unit)? = null,
 )
 
 data class IntegrationPlaybackState(
@@ -140,6 +143,8 @@ fun SharedIntegrationsScreen(
     val discordError by DiscordRpcManager.lastError.collectAsState()
     var accountRevision by remember { mutableIntStateOf(0) }
     var loginProvider by remember { mutableStateOf<ScrobbleLoginProvider?>(null) }
+    var showSpotifyCookieDialog by remember { mutableStateOf(false) }
+    val spotifyState by SpotifyConnectivityManager.state.collectAsState()
 
     LaunchedEffect(currentUser, accessToken) {
         if (accessToken.isNullOrBlank()) return@LaunchedEffect
@@ -200,6 +205,8 @@ fun SharedIntegrationsScreen(
             connectionStatus = connectionStatus,
             currentUser = currentUser,
             discordError = discordError,
+            spotifyState = spotifyState,
+            onOpenSpotifyCookie = { showSpotifyCookieDialog = true },
             onOpenLogin = { loginProvider = it },
             onAccountsChanged = { accountRevision++ },
             onDisconnectScrobble = { provider ->
@@ -222,6 +229,16 @@ fun SharedIntegrationsScreen(
             },
         )
     }
+
+    if (showSpotifyCookieDialog) {
+        SpotifyCookieLoginDialog(
+            onDismiss = { showSpotifyCookieDialog = false },
+            onConnected = {
+                showSpotifyCookieDialog = false
+                accountRevision++
+            },
+        )
+    }
 }
 
 @Composable
@@ -232,10 +249,13 @@ private fun buildIntegrationsRegistry(
     connectionStatus: DiscordRpcManager.Status,
     currentUser: DiscordUser?,
     discordError: DiscordErrorInfo?,
+    spotifyState: SpotifyConnectionState,
+    onOpenSpotifyCookie: () -> Unit,
     onOpenLogin: (ScrobbleLoginProvider) -> Unit,
     onAccountsChanged: () -> Unit,
     onDisconnectScrobble: (ScrobbleProvider) -> Unit,
 ): SettingsUiRegistry {
+    val scope = rememberCoroutineScope()
     val settings = Settings.shared
     val builder = SettingsUiRegistryBuilder()
     val discordUsername = currentUser?.username?.ifBlank { null } ?: settings.discordUsername
@@ -758,9 +778,78 @@ private fun buildIntegrationsRegistry(
             groups(carLightsGroups)
         }
     }
+    builder.page(
+        id = SettingsPageId.SPOTIFY,
+        title = stringResource(Res.string.spotify_connectivity_title),
+        subtitle =
+            settingsPageSubtitle(
+                stringResource(Res.string.spotify_connectivity_desc),
+                if (spotifyState.connected) {
+                    stringResource(
+                        Res.string.spotify_connected_as,
+                        spotifyState.displayName.ifBlank { spotifyState.username.ifBlank { "Spotify" } },
+                    )
+                } else {
+                    stringResource(Res.string.spotify_not_connected)
+                },
+            ),
+        icon = MetrolistIcons.Outlined.MusicNote,
+        tone = SettingsTone.GREEN,
+    ) {
+        group("spotifyStatus", stringResource(Res.string.account)) {
+            if (spotifyState.connected) {
+                action(
+                    id = "spotifyRefresh",
+                    title =
+                        stringResource(
+                            Res.string.spotify_connected_as,
+                            spotifyState.displayName.ifBlank { spotifyState.username.ifBlank { "Spotify" } },
+                        ),
+                    description = spotifyState.lastError ?: stringResource(Res.string.spotify_connectivity_desc),
+                    valueLabel = stringResource(Res.string.retry),
+                    enabled = !spotifyState.isRefreshing,
+                ) {
+                    scope.launch {
+                        SpotifyConnectivityManager.refreshIfConfigured()
+                        onAccountsChanged()
+                    }
+                }
+                action(
+                    id = "spotifyDisconnect",
+                    title = stringResource(Res.string.spotify_disconnect),
+                    description = stringResource(Res.string.scrobble_tap_to_disconnect),
+                    confirmationMessage = stringResource(Res.string.account_logout_confirm),
+                ) {
+                    SpotifyConnectivityManager.disconnect()
+                    onAccountsChanged()
+                }
+            } else {
+                if (host.onOpenSpotifyWebView != null) {
+                    action(
+                        id = "spotifyWebView",
+                        title = stringResource(Res.string.spotify_connect_webview),
+                        description = stringResource(Res.string.spotify_connectivity_desc),
+                    ) {
+                        host.onOpenSpotifyWebView.invoke {
+                            onAccountsChanged()
+                        }
+                    }
+                }
+                action(
+                    id = "spotifyPasteCookie",
+                    title = stringResource(Res.string.spotify_paste_spdc),
+                    description = stringResource(Res.string.spotify_connectivity_desc),
+                ) {
+                    onOpenSpotifyCookie()
+                }
+            }
+        }
+    }
+
     builder.rootGroup(
         stringResource(Res.string.integrations),
         *listOfNotNull(
+            SettingsPageId.SPOTIFY,
             SettingsPageId.DISCORD,
             SettingsPageId.LAST_FM,
             SettingsPageId.LISTEN_BRAINZ,
@@ -1089,6 +1178,73 @@ private fun ScrobbleLoginDialog(
                                     }
                             }
                         }
+                        connecting = false
+                    }
+                },
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                if (connecting) {
+                    LoadingIndicator(Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(stringResource(Res.string.connect))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !connecting,
+                shapes = ButtonDefaults.shapes(),
+            ) { Text(stringResource(Res.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun SpotifyCookieLoginDialog(
+    onDismiss: () -> Unit,
+    onConnected: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var spDc by remember { mutableStateOf("") }
+    var connecting by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!connecting) onDismiss() },
+        title = { Text(stringResource(Res.string.spotify_connectivity_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(Res.string.spotify_connectivity_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = spDc,
+                    onValueChange = { spDc = it },
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
+                    label = { Text(stringResource(Res.string.spotify_paste_spdc)) },
+                    placeholder = { Text("sp_dc=AQ...") },
+                    singleLine = true,
+                    enabled = !connecting,
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !connecting && spDc.isNotBlank(),
+                onClick = {
+                    connecting = true
+                    error = null
+                    scope.launch {
+                        SpotifyConnectivityManager
+                            .connectWithCookie(spDc)
+                            .onSuccess { onConnected() }
+                            .onFailure { err ->
+                                error = err.message ?: "Spotify login failed"
+                            }
                         connecting = false
                     }
                 },

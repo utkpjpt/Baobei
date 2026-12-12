@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -239,7 +240,7 @@ fun BlurredArtworkBackground(
     lyricsGradient: Boolean = false,
     verticalBias: Float = 0f,
     pendingScrimAlpha: Float = scrimAlpha,
-    crossfade: Boolean = false,
+    crossfade: Boolean = true,
 ) {
     val prepared = LocalPlayerTrackArtwork.current?.takeIf { it.url == url }
     val bitmap =
@@ -252,6 +253,13 @@ fun BlurredArtworkBackground(
             val state by painter.state.collectAsState()
             remember(state) { (state as? AsyncImagePainter.State.Success)?.result?.image?.toImageBitmap() }
         }
+    // Keep the previous artwork visible while the next cover decodes so transitions never flash black or snap.
+    var activeBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+    if (bitmap != null) {
+        activeBitmap = bitmap
+    } else if (url == null) {
+        activeBitmap = null
+    }
     val content: @Composable (ImageBitmap?, Modifier) -> Unit = { image, imageModifier ->
         image?.let {
             BlurredArtworkBackground(
@@ -266,9 +274,14 @@ fun BlurredArtworkBackground(
         }
     }
     if (crossfade) {
-        Crossfade(bitmap, modifier, animationSpec = tween(200)) { content(it, Modifier.fillMaxSize()) }
+        Crossfade(
+            targetState = activeBitmap,
+            modifier = modifier,
+            animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+            label = "BlurredArtworkCrossfade",
+        ) { content(it, Modifier.fillMaxSize()) }
     } else {
-        content(bitmap, modifier)
+        content(activeBitmap, modifier)
     }
 }
 

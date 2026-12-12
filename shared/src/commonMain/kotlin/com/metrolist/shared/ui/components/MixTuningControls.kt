@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -26,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -46,11 +50,15 @@ import com.metrolist.shared.generated.resources.automix_reverb_style
 import com.metrolist.shared.generated.resources.automix_style_auto
 import com.metrolist.shared.generated.resources.crossfade
 import com.metrolist.shared.generated.resources.crossfade_duration
+import com.metrolist.shared.generated.resources.flac_lossless_streaming
+import com.metrolist.shared.generated.resources.flac_lossless_streaming_desc
 import com.metrolist.shared.generated.resources.force_120hz
 import com.metrolist.shared.generated.resources.force_120hz_desc
 import com.metrolist.shared.generated.resources.liquid_glass_blur
 import com.metrolist.shared.generated.resources.mix_and_glass_title
 import com.metrolist.shared.generated.resources.seconds
+import com.metrolist.shared.generated.resources.tidal_streaming_toggle
+import com.metrolist.shared.generated.resources.tidal_streaming_toggle_desc
 import com.metrolist.shared.generated.resources.track_transition_fade_desc
 import com.metrolist.shared.playback.automix.AutoMixStateHolder
 import com.metrolist.shared.settings.Settings
@@ -70,12 +78,26 @@ fun MixTuningCard(
     showEffectChips: Boolean = false,
 ) {
     val settings = Settings.shared
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val container =
+        if (MaterialTheme.colorScheme.surfaceContainerHigh.luminance() < 0.02f) {
+            Color(0xFF1D1D23)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
     Card(
-        modifier = modifier.fillMaxWidth().liquidGlassOverlay(RoundedCornerShape(28.dp)),
+        modifier = modifier.fillMaxWidth().liquidGlassOverlay(RoundedCornerShape(28.dp), isDark = isDark),
         shape = RoundedCornerShape(28.dp),
+        border =
+            if (isDark) {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
+            } else {
+                null
+            },
         colors =
             CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = container,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ),
     ) {
         MixTuningControlsColumn(
@@ -99,10 +121,18 @@ fun MixTuningControlsColumn(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        val inactiveTrack =
+            if (isDark) {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+            }
         Text(
             text = stringResource(Res.string.mix_and_glass_title),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
         )
 
         MixToggleRow(
@@ -174,7 +204,7 @@ fun MixTuningControlsColumn(
                             SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.primary,
                                 activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                                inactiveTrackColor = inactiveTrack,
                             ),
                     )
                 }
@@ -207,7 +237,7 @@ fun MixTuningControlsColumn(
                         SliderDefaults.colors(
                             thumbColor = MaterialTheme.colorScheme.primary,
                             activeTrackColor = MaterialTheme.colorScheme.primary,
-                            inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                            inactiveTrackColor = inactiveTrack,
                         ),
                 )
             }
@@ -218,6 +248,24 @@ fun MixTuningControlsColumn(
             description = stringResource(Res.string.force_120hz_desc),
             checked = settings.force120Hz,
             onCheckedChange = { settings.force120Hz = it },
+        )
+
+        MixToggleRow(
+            title = stringResource(Res.string.flac_lossless_streaming),
+            description = stringResource(Res.string.flac_lossless_streaming_desc),
+            checked = settings.flacLosslessStreaming,
+            onCheckedChange = { enabled ->
+                settings.flacLosslessStreaming = enabled
+            },
+        )
+
+        MixToggleRow(
+            title = stringResource(Res.string.tidal_streaming_toggle),
+            description = stringResource(Res.string.tidal_streaming_toggle_desc),
+            checked = settings.tidalStreamingEnabled,
+            onCheckedChange = { enabled ->
+                settings.tidalStreamingEnabled = enabled
+            },
         )
 
         if (showAutoMixOptions && showEffectChips && settings.creativeTransitionsEnabled) {
@@ -233,6 +281,13 @@ fun MixTuningControlsColumn(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val chipColors =
+                FilterChipDefaults.filterChipColors(
+                    containerColor = if (isDark) Color(0xFF282830) else MaterialTheme.colorScheme.surfaceContainer,
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -242,6 +297,7 @@ fun MixTuningControlsColumn(
                         selected = settings.djReverbType == id,
                         onClick = { settings.djReverbType = id },
                         label = { Text(label) },
+                        colors = chipColors,
                     )
                 }
             }
@@ -269,6 +325,7 @@ fun MixTuningControlsColumn(
                         selected = settings.djDelayType == id,
                         onClick = { settings.djDelayType = id },
                         label = { Text(label) },
+                        colors = chipColors,
                     )
                 }
             }
@@ -298,6 +355,7 @@ private fun MixToggleRow(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(2.dp))
             Text(

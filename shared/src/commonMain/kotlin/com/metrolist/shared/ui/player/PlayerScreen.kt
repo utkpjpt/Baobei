@@ -1130,7 +1130,7 @@ fun PlayerScreen(
                     PlayerBackgroundStyle.SOLID -> MaterialTheme.colorScheme.onSurface
                 }
             },
-        animationSpec = if (!playerContentState.isActive) snap() else spring(),
+        animationSpec = if (!playerContentState.isActive) snap() else tween(durationMillis = 550, easing = FastOutSlowInEasing),
         label = "TextBackgroundColor",
     )
     platform.PlayerWindowEffects(
@@ -1174,7 +1174,7 @@ fun PlayerScreen(
         }
     }
 
-    val backgroundColor =
+    val rawBackgroundColor =
         when (playerBackground) {
             PlayerBackgroundStyle.BLURRED_ARTWORK,
             PlayerBackgroundStyle.GRADIENT,
@@ -1183,6 +1183,11 @@ fun PlayerScreen(
             PlayerBackgroundStyle.LIQUID,
             -> MaterialTheme.colorScheme.surfaceContainer
         }
+    val backgroundColor by animateColorAsState(
+        targetValue = rawBackgroundColor,
+        animationSpec = if (!playerContentState.isActive) snap() else tween(durationMillis = 550, easing = FastOutSlowInEasing),
+        label = "PlayerBackgroundColor",
+    )
 
     val (sideButtonContainerColor, sideButtonContentColor) =
         if (isCanvasBackdropVisible) {
@@ -2508,36 +2513,96 @@ fun PlayerScreen(
                                                 )
                                             val accent = MaterialTheme.colorScheme.primary
                                             val isDarkGlass = metadataColor.luminance() > 0.5f
-                                            Box(
-                                                modifier =
-                                                    Modifier
-                                                        .liquidGlassBackground(
-                                                            shape = androidx.compose.foundation.shape.CircleShape,
-                                                            baseColor =
-                                                                if (autoMixState.isMixing && autoMixActive) {
-                                                                    accent.copy(alpha = 0.28f)
-                                                                } else {
-                                                                    metadataColor.copy(alpha = if (isDarkGlass) 0.14f else 0.10f)
-                                                                },
-                                                            accentTint = accent,
-                                                            isDark = isDarkGlass,
-                                                        ).clickable {
-                                                            hapticManager.perform(HapticEvent.PRESS)
-                                                            showMixTuningSheet = true
-                                                        }.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            val qualityBadgeLabel =
+                                                playbackResource?.let { res ->
+                                                    val mime = res.mimeType.orEmpty().lowercase()
+                                                    val codec = res.codecs.orEmpty().lowercase()
+                                                    val profile = res.profileId.lowercase()
+                                                    val client = res.clientName.lowercase()
+                                                    val kbps = res.bitrate?.takeIf { it > 0 }?.let { "${it / 1000}k" }
+                                                    val formatName =
+                                                        when {
+                                                            "flac" in mime || "flac" in codec || "flac" in profile -> "FLAC"
+                                                            "opus" in mime || "opus" in codec -> "OPUS"
+                                                            "mp4" in mime || "aac" in codec || "m4a" in mime -> "AAC"
+                                                            "webm" in mime -> "OPUS"
+                                                            else -> null
+                                                        }
+                                                    val sourcePrefix =
+                                                        when {
+                                                            "tidal" in profile || "tidal" in client -> "TIDAL"
+                                                            "jiosaavn" in profile || "jiosaavn" in client -> "JioSaavn"
+                                                            else -> null
+                                                        }
+                                                    listOfNotNull(sourcePrefix, formatName, kbps)
+                                                        .joinToString(" ")
+                                                        .ifBlank { null }
+                                                }
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
                                             ) {
-                                                Text(
-                                                    text = parts.joinToString(" • "),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color =
-                                                        if (autoMixState.isMixing && autoMixActive) {
-                                                            accent
-                                                        } else {
-                                                            metadataColor.copy(alpha = if (mixSettings.crossfadeEnabled) 0.92f else 0.65f)
-                                                        },
-                                                    maxLines = 1,
-                                                )
+                                                Box(
+                                                    modifier =
+                                                        Modifier
+                                                            .liquidGlassBackground(
+                                                                shape = androidx.compose.foundation.shape.CircleShape,
+                                                                baseColor =
+                                                                    if (autoMixState.isMixing && autoMixActive) {
+                                                                        accent.copy(alpha = 0.28f)
+                                                                    } else {
+                                                                        metadataColor.copy(alpha = if (isDarkGlass) 0.14f else 0.10f)
+                                                                    },
+                                                                accentTint = accent,
+                                                                isDark = isDarkGlass,
+                                                            ).clickable {
+                                                                hapticManager.perform(HapticEvent.PRESS)
+                                                                showMixTuningSheet = true
+                                                            }.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                ) {
+                                                    Text(
+                                                        text = parts.joinToString(" • "),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color =
+                                                            if (autoMixState.isMixing && autoMixActive) {
+                                                                accent
+                                                            } else {
+                                                                metadataColor.copy(alpha = if (mixSettings.crossfadeEnabled) 0.92f else 0.65f)
+                                                            },
+                                                        maxLines = 1,
+                                                    )
+                                                }
+                                                if (qualityBadgeLabel != null) {
+                                                    Box(
+                                                        modifier =
+                                                            Modifier
+                                                                .liquidGlassBackground(
+                                                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                                                    baseColor =
+                                                                        if ("FLAC" in qualityBadgeLabel) {
+                                                                            accent.copy(alpha = 0.22f)
+                                                                        } else {
+                                                                            metadataColor.copy(alpha = if (isDarkGlass) 0.12f else 0.08f)
+                                                                        },
+                                                                    accentTint = accent,
+                                                                    isDark = isDarkGlass,
+                                                                ).padding(horizontal = 8.dp, vertical = 2.dp),
+                                                    ) {
+                                                        Text(
+                                                            text = qualityBadgeLabel,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color =
+                                                                if ("FLAC" in qualityBadgeLabel) {
+                                                                    accent
+                                                                } else {
+                                                                    metadataColor.copy(alpha = 0.85f)
+                                                                },
+                                                            maxLines = 1,
+                                                        )
+                                                    }
+                                                }
                                             }
                                             val titleEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                                             AnimatedContent(

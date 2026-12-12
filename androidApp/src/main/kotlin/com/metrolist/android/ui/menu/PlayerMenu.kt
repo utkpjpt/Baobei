@@ -12,7 +12,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -330,12 +333,26 @@ fun PlayerMenu(
                             }
 
                             item {
+                                val isDarkSheet = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                                val cardContainer =
+                                    if (MaterialTheme.colorScheme.surfaceContainerHigh.luminance() < 0.02f) {
+                                        Color(0xFF1D1D23)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    }
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(28.dp),
+                                    border =
+                                        if (isDarkSheet) {
+                                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f))
+                                        } else {
+                                            null
+                                        },
                                     colors =
                                         CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            containerColor = cardContainer,
+                                            contentColor = MaterialTheme.colorScheme.onSurface,
                                         ),
                                 ) {
                                     Column(
@@ -346,6 +363,7 @@ fun PlayerMenu(
                                             text = stringResource(Res.string.volume),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                         )
 
                                         Row(
@@ -376,7 +394,12 @@ fun PlayerMenu(
                                                     SliderDefaults.colors(
                                                         thumbColor = MaterialTheme.colorScheme.primary,
                                                         activeTrackColor = MaterialTheme.colorScheme.primary,
-                                                        inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                                                        inactiveTrackColor =
+                                                            if (isDarkSheet) {
+                                                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                                                            },
                                                     ),
                                             )
 
@@ -385,7 +408,7 @@ fun PlayerMenu(
                                                 modifier = Modifier.width(volumeLabelWidth),
                                                 style = volumeLabelStyle,
                                                 textAlign = TextAlign.End,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = MaterialTheme.colorScheme.onSurface,
                                             )
                                         }
                                     }

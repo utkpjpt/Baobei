@@ -98,6 +98,11 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                 SettingsPageId.PLAYER to "audio" -> {
                     listOf(
                         "audioQuality",
+                        "flacLosslessStreaming",
+                        "tidalStreamingEnabled",
+                        "tidalServerUrl",
+                        "jioSaavnStreamingEnabled",
+                        "stashAddons",
                         "seekDuration",
                         "playbackSpeed",
                         "sponsorBlockEnabled",

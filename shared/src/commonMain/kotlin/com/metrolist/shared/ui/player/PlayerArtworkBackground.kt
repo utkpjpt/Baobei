@@ -8,6 +8,7 @@ package com.metrolist.shared.ui.player
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
@@ -128,7 +129,7 @@ internal fun PlayerBackgroundArtwork(
     }
     transition.Crossfade(
         modifier = Modifier.fillMaxSize(),
-        animationSpec = tween(500, easing = LinearEasing),
+        animationSpec = tween(600, easing = FastOutSlowInEasing),
     ) { currentUrl ->
         var retained by remember { mutableStateOf<PlayerTrackArtwork?>(null) }
         retained = retainPlayerBackgroundArtwork(currentUrl, prepared, retained)
@@ -243,6 +244,7 @@ internal fun PlayerBlurredArtworkBackground(
         scrimAlpha = 0.3f,
         lyricsGradient = isLyricsVisible,
         pendingScrimAlpha = 0.5f,
+        crossfade = true,
     )
 }
 
@@ -1005,7 +1007,11 @@ internal fun rememberAnimatedGradientStops(
     val transitioningStops =
         gradientColorStops
             .map { (position, color) ->
-                val animatedColor by animateColorAsState(color, tween(500))
+                val animatedColor by animateColorAsState(
+                    targetValue = color,
+                    animationSpec = tween(650, easing = FastOutSlowInEasing),
+                    label = "playerGradientStop",
+                )
                 position to animatedColor
             }.toTypedArray()
     if (!animate || transitioningStops.size < 2) return { transitioningStops }

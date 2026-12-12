@@ -14,21 +14,27 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.playback.LocalPlayerConnection
+import com.metrolist.android.spotifyimport.SpotifyLoginScreen
+import com.metrolist.android.spotifyimport.androidSpotifyImportManager
 import com.metrolist.android.ui.screens.rememberDeviceConnectSettingsHost
 import com.metrolist.android.utils.copyToClipboard
 import com.metrolist.shared.discord.DiscordRpcManager
 import com.metrolist.shared.discord.openDiscordUrl
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.copied
+import com.metrolist.shared.spotifyimport.SpotifyConnectivityManager
 import com.metrolist.shared.ui.settings.IntegrationPlaybackState
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.settings.SettingsPlatform
 import com.metrolist.shared.ui.settings.SharedIntegrationsHost
 import com.metrolist.shared.ui.settings.SharedIntegrationsScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -45,6 +51,11 @@ fun IntegrationsScreen(
     val playbackSpeed by playerConnection?.playbackSpeedFlow?.collectAsState() ?: remember { mutableFloatStateOf(1f) }
     val isPlaying by playerConnection?.isPlaying?.collectAsState(initial = false) ?: remember { mutableStateOf(false) }
     val discordLoginInProgress = DiscordLoginFlow.isActive
+    val coroutineScope = rememberCoroutineScope()
+    var showSpotifyWebView by remember { mutableStateOf(false) }
+    var spotifyAuthenticating by remember { mutableStateOf(false) }
+    var spotifyAuthError by remember { mutableStateOf<String?>(null) }
+    var onSpotifyWebViewDone by remember { mutableStateOf<((String) -> Unit)?>(null) }
 
     LaunchedEffect(discordLoginInProgress) {
         if (discordLoginInProgress) {
@@ -91,6 +102,42 @@ fun IntegrationsScreen(
                 onCopyText = { label, text -> context.copyToClipboard(label, text, copiedMessage) },
                 onMessage = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
                 carLightsSettings = carLightsSettings(),
+                onOpenSpotifyWebView = { callback ->
+                    spotifyAuthError = null
+                    spotifyAuthenticating = false
+                    onSpotifyWebViewDone = callback
+                    showSpotifyWebView = true
+                },
             ),
     )
+
+    if (showSpotifyWebView) {
+        SpotifyLoginScreen(
+            isAuthenticating = spotifyAuthenticating,
+            authenticationError = spotifyAuthError,
+            onClearAuthenticationError = { spotifyAuthError = null },
+            onSessionCookie = { cookie ->
+                spotifyAuthenticating = true
+                spotifyAuthError = null
+                coroutineScope.launch {
+                    SpotifyConnectivityManager
+                        .connectWithCookie(cookie)
+                        .onSuccess {
+                            runCatching { androidSpotifyImportManager.authenticate(cookie) }
+                            spotifyAuthenticating = false
+                            showSpotifyWebView = false
+                            onSpotifyWebViewDone?.invoke(cookie)
+                            onSpotifyWebViewDone = null
+                        }.onFailure { err ->
+                            spotifyAuthenticating = false
+                            spotifyAuthError = err.message ?: "Spotify login failed"
+                        }
+                }
+            },
+            onNavigateBack = {
+                showSpotifyWebView = false
+                onSpotifyWebViewDone = null
+            },
+        )
+    }
 }

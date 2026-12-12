@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.metrolist.shared.constants.AppleMiniPlayerHeight
 import com.metrolist.shared.constants.MiniPlayerHeight
 import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
 import com.metrolist.shared.constants.modernMiniPlayerHeight
@@ -168,8 +169,14 @@ fun MiniPlayer(
         return
     }
     val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN
+    val isApple = Settings.shared.miniPlayerType == MiniPlayerType.APPLE
     val isVideoSong = song.isVideoSong
-    val cornerRadius = if (isModern) modernMiniPlayerHeight(LocalDensity.current) / 2 else 16.dp
+    val cornerRadius =
+        when {
+            isModern -> modernMiniPlayerHeight(LocalDensity.current) / 2
+            isApple -> AppleMiniPlayerHeight / 2
+            else -> 16.dp
+        }
 
     val bgStyle = Settings.shared.miniPlayerBackgroundStyle
     val useSolidBlack = bgStyle == "SOLID_BLACK"
@@ -198,8 +205,13 @@ fun MiniPlayer(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(if (isModern) modernMiniPlayerHeight(LocalDensity.current) else MiniPlayerHeight)
-                .padding(horizontal = if (isModern) ModernMiniPlayerHorizontalPadding else 0.dp)
+                .height(
+                    when {
+                        isModern -> modernMiniPlayerHeight(LocalDensity.current)
+                        isApple -> AppleMiniPlayerHeight
+                        else -> MiniPlayerHeight
+                    },
+                ).padding(horizontal = if (isModern || isApple) ModernMiniPlayerHorizontalPadding else 0.dp)
                 .graphicsLayer {
                     translationX = dragOffsetX
                 }.pointerInput(canSkipNext, canSkipPrevious, layoutDirection, swipeThreshold) {
@@ -255,23 +267,14 @@ fun MiniPlayer(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (useBlur) {
-                if (!supportsNativeBlur()) {
-                    BlurredArtworkBackground(
-                        url = song.previewThumbnailUrl,
-                        modifier = Modifier.fillMaxSize(),
-                        blurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
-                        crossfade = true,
-                    )
-                } else {
-                    AsyncImage(
-                        url = song.previewThumbnailUrl,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize().artworkBlur(24.dp, backgroundColor),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
+                BlurredArtworkBackground(
+                    url = song.previewThumbnailUrl,
+                    modifier = Modifier.fillMaxSize(),
+                    blurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
+                    crossfade = true,
+                )
                 Box(
-                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)),
                 )
             } else if (useGradient) {
                 Box(

@@ -35,6 +35,7 @@ import kotlin.math.sin
 data class PlayerAutoMixChain(
     val analyzer: TrackAnalyzerAudioProcessor,
     val filter: DjFilterAudioProcessor,
+    val stemMix: StemMixAudioProcessor,
     val delay: DelayAudioProcessor,
     val ambience: DjAmbienceAudioProcessor,
     val tail: DjTailAudioProcessor,
@@ -61,12 +62,10 @@ class AutoMixEngine(context: Context) {
     private var activeStyle: TransitionStyle = TransitionStyle.TRANSPARENT
     private var effectsActive = false
     private var echoFrozen = false
-    private var tapeStarted = false
     private var transitionBeatMs = 500L
     private var transitionDurationMs = 0L
     private var bassSwapFraction = 0.65f
     private var incomingSpeedAdjustment = 1.0
-    private var incomingPitchAdjustment = 1.0
     private var lastTempoRecoverAt = 0L
 
     private var currentTrackId: String? = null
@@ -88,6 +87,7 @@ class AutoMixEngine(context: Context) {
         return PlayerAutoMixChain(
             analyzer = analyzer,
             filter = DjFilterAudioProcessor(),
+            stemMix = StemMixAudioProcessor(),
             delay = DelayAudioProcessor(),
             ambience = DjAmbienceAudioProcessor(),
             tail = DjTailAudioProcessor(),
@@ -105,6 +105,7 @@ class AutoMixEngine(context: Context) {
         chains.remove(player)?.let { chain ->
             chain.tail.stop()
             chain.filter.open()
+            chain.stemMix.resetToClean()
             chain.ambience.stop(immediate = true)
             chain.delay.wetMix = 0f
             chain.delay.frozen = false
@@ -291,6 +292,7 @@ class AutoMixEngine(context: Context) {
         incomingCueMs: Long,
         crossfadeMs: Long,
         baseSpeed: Float,
+        basePitch: Float = 1f,
     ) {
         stopTransitionEffects(outgoingPlayer, incomingPlayer)
         if (!isEnabled) return
@@ -321,14 +323,14 @@ class AutoMixEngine(context: Context) {
             } else {
                 1.0
             }
-        incomingPitchAdjustment = computeIncomingPitchRatio(incomingSpeedAdjustment, plan)
         lastTempoRecoverAt = 0L
 
-        if (incomingSpeedAdjustment != 1.0 || incomingPitchAdjustment != 1.0) {
+        // Strictly preserve pitch (basePitch) to avoid audio distortion during AutoMix.
+        if (incomingSpeedAdjustment != 1.0) {
             incomingPlayer.playbackParameters =
                 PlaybackParameters(
                     (baseSpeed * incomingSpeedAdjustment).toFloat().coerceIn(0.5f, 2f),
-                    incomingPitchAdjustment.toFloat().coerceIn(0.8f, 1.25f),
+                    basePitch.coerceIn(0.5f, 2f),
                 )
         }
 
@@ -347,16 +349,49 @@ class AutoMixEngine(context: Context) {
 
         effectsActive = isCreativeEnabled
         echoFrozen = false
-        tapeStarted = false
         transitionDurationMs = crossfadeMs
         transitionBeatMs =
             outAnalysis?.grid?.takeIf { it.bpm > 0f }?.beatMs?.toLong()?.coerceIn(250L, 1_500L)
                 ?: inAnalysis?.grid?.takeIf { it.bpm > 0f }?.beatMs?.toLong()?.coerceIn(250L, 1_500L)
                 ?: FALLBACK_BEAT_MS
 
+        val mixBpm =
+            outAnalysis?.grid?.bpm?.takeIf { it > 0f }
+                ?: inAnalysis?.grid?.bpm?.takeIf { it > 0f }
+                ?: (60_000f / transitionBeatMs.coerceAtLeast(250L))
+        val stemSubHz = StemMixAudioProcessor.subBassRootHz(outAnalysis?.key ?: inAnalysis?.key)
+        val stemBridgeStyle =
+            when (activeStyle) {
+                TransitionStyle.STEM_BEAT_BRIDGE -> StemMixAudioProcessor.StemMixStyle.BEAT_BRIDGE
+                TransitionStyle.STEM_DRUM_GROOVE -> StemMixAudioProcessor.StemMixStyle.DRUM_GROOVE
+                TransitionStyle.STEM_BASS_SURGE -> StemMixAudioProcessor.StemMixStyle.BASS_SURGE
+                else -> StemMixAudioProcessor.StemMixStyle.CLEAN_STEM_SWAP
+            }
+
+        val outChain = chains[outgoingPlayer]
+        val inChain = chains[incomingPlayer]
+        outChain?.stemMix?.apply {
+            resetToClean(incomingDeck = false)
+            bpm = mixBpm
+            musicalKeyRootHz = stemSubHz
+            stemStyle = if (effectsActive) stemBridgeStyle else StemMixAudioProcessor.StemMixStyle.CLEAN_STEM_SWAP
+            stemMixLevel = 0f
+        }
+        inChain?.stemMix?.apply {
+            resetToClean(incomingDeck = true)
+            outChain?.stemMix?.let(::syncPhaseFrom)
+            bpm = mixBpm
+            musicalKeyRootHz = stemSubHz
+            // Drive elemental bridge beats from outgoing deck cleanly; keep incoming clean stem swap.
+            stemStyle = StemMixAudioProcessor.StemMixStyle.CLEAN_STEM_SWAP
+            lowStemGain = 0.08f
+            midStemGain = 0.65f
+            highStemGain = 0.90f
+            stemMixLevel = 0f
+        }
+
         armIncomingFilter(incomingPlayer, plan.tier)
         if (effectsActive) {
-            val outChain = chains[outgoingPlayer]
             val resolvedReverb = resolveReverbType()
             val resolvedDelay = resolveDelayType()
             outChain?.ambience?.reverbType = resolvedReverb
@@ -379,13 +414,13 @@ class AutoMixEngine(context: Context) {
         }
         publishState(isMixing = true)
         Timber.tag(TAG).d(
-            "START %s -> %s | %s | %s | speed=%.3f pitch=%.3f | swap@%.2f",
+            "START %s -> %s | %s | %s | speed=%.3f (no pitch shift) | bpm=%.1f | swap@%.2f",
             outgoingId ?: "?",
             incomingId ?: "?",
             plan.tier,
             activeStyle,
             incomingSpeedAdjustment,
-            incomingPitchAdjustment,
+            mixBpm,
             bassSwapFraction,
         )
     }
@@ -405,8 +440,9 @@ class AutoMixEngine(context: Context) {
         }
 
         rideFilterSweep(outgoingPlayer, incomingPlayer, clamped)
+        driveStemBlend(outgoingPlayer, incomingPlayer, clamped)
         driveCreativeEffects(outgoingPlayer, incomingPlayer, clamped)
-        incomingPlayer?.let { recoverTempoAndPitch(it, clamped, baseSpeed, basePitch) }
+        incomingPlayer?.let { recoverTempoKeepingPitch(it, clamped, baseSpeed, basePitch) }
 
         val highEnergy = activeStyle == TransitionStyle.BASS_DROP
         val inExponent = if (highEnergy) 0.55 else 0.64
@@ -439,7 +475,6 @@ class AutoMixEngine(context: Context) {
         activePlan = null
         activeStyle = TransitionStyle.TRANSPARENT
         incomingSpeedAdjustment = 1.0
-        incomingPitchAdjustment = 1.0
         publishState(isMixing = false)
     }
 
@@ -451,6 +486,7 @@ class AutoMixEngine(context: Context) {
             val chain = player?.let { chains[it] } ?: continue
             chain.tail.stop()
             chain.filter.open()
+            chain.stemMix.resetToClean()
             chain.ambience.stop()
             chain.delay.let { delay ->
                 delay.frozen = false
@@ -461,19 +497,42 @@ class AutoMixEngine(context: Context) {
         }
     }
 
-    private fun computeIncomingPitchRatio(
-        speedAdjustment: Double,
-        plan: DjMixPlan,
-    ): Double {
-        if (!isCreativeEnabled) return 1.0
-        if (plan.incomingPitchShiftSemitones != 0) {
-            return 2.0.pow(plan.incomingPitchShiftSemitones / 12.0).coerceIn(0.92, 1.09)
+    private fun driveStemBlend(
+        outgoingPlayer: ExoPlayer,
+        incomingPlayer: ExoPlayer?,
+        progress: Float,
+    ) {
+        val outStem = chains[outgoingPlayer]?.stemMix
+        val inStem = incomingPlayer?.let { chains[it]?.stemMix }
+        val swap = bassSwapFraction.coerceIn(0.25f, 0.80f)
+        val lowHandover = ((progress - (swap - 0.14f)) / 0.28f).coerceIn(0f, 1f)
+        val smoothLow = lowHandover * lowHandover * (3f - 2f * lowHandover)
+
+        outStem?.let { stem ->
+            stem.lowStemGain = 1f - smoothLow * 0.92f
+            stem.midStemGain = 1f - progress * 0.55f
+            stem.highStemGain = 1f - (progress * 0.45f)
+            // Swell elemental beats/drums/bass in the middle of the blend, then dissolve smoothly.
+            val bell = sin(progress * PI).toFloat().coerceIn(0f, 1f)
+            stem.stemMixLevel =
+                if (effectsActive &&
+                    (
+                        activeStyle == TransitionStyle.STEM_BEAT_BRIDGE ||
+                            activeStyle == TransitionStyle.STEM_DRUM_GROOVE ||
+                            activeStyle == TransitionStyle.STEM_BASS_SURGE
+                        )
+                ) {
+                    bell * 0.92f
+                } else {
+                    0f
+                }
         }
-        if (activeStyle == TransitionStyle.PITCH_BLEND) {
-            val shift = if (speedAdjustment <= 1.0) 1 else -1
-            return 2.0.pow(shift / 12.0).coerceIn(0.92, 1.09)
+
+        inStem?.let { stem ->
+            stem.lowStemGain = 0.08f + smoothLow * 0.92f
+            stem.midStemGain = 0.55f + (progress / 0.85f).coerceIn(0f, 1f) * 0.45f
+            stem.highStemGain = 0.85f + progress * 0.15f
         }
-        return 1.0
     }
 
     private fun armIncomingFilter(
@@ -543,10 +602,16 @@ class AutoMixEngine(context: Context) {
                 outChain.ambience.wetMix = 0f
                 outChain.delay.wetMix = 0f
             }
-            TransitionStyle.PITCH_BLEND -> {
-                outChain.filter.stereoWidth = 1f - 0.45f * progress
-                inChain?.filter?.pan = orbitPan(progress) * 0.75f
-                outChain.ambience.wetMix = wash * 0.34f
+            TransitionStyle.STEM_BEAT_BRIDGE,
+            TransitionStyle.STEM_DRUM_GROOVE,
+            TransitionStyle.STEM_BASS_SURGE, -> {
+                outChain.filter.stereoWidth = 1f - 0.35f * progress
+                inChain?.filter?.let {
+                    it.stereoWidth = 0.85f + 0.15f * progress
+                    it.pan = orbitPan(progress) * 0.30f
+                }
+                outChain.ambience.wetMix = wash * 0.18f
+                outChain.delay.wetMix = if (activeStyle == TransitionStyle.STEM_BEAT_BRIDGE) wash * 0.14f else 0f
             }
             else -> {
                 if (activeStyle !in TailStyles) outChain.filter.stereoWidth = 1f - 0.65f * progress
@@ -563,33 +628,27 @@ class AutoMixEngine(context: Context) {
                         echoFrozen = true
                     }
                 }
-                if (activeStyle == TransitionStyle.TAPE_STOP && !tapeStarted && progress >= TAPE_START_AT) {
-                    val remaining = (transitionDurationMs * (1f - progress)).toLong().coerceAtLeast(100L)
-                    outChain.tail.startTapeStop(minOf(remaining, (transitionBeatMs * TAPE_STOP_BEATS).toLong()))
-                    tapeStarted = true
-                }
             }
         }
     }
 
-    private fun recoverTempoAndPitch(
+    private fun recoverTempoKeepingPitch(
         incomingPlayer: ExoPlayer,
         progress: Float,
         baseSpeed: Float,
         basePitch: Float,
     ) {
-        if ((incomingSpeedAdjustment == 1.0 && incomingPitchAdjustment == 1.0) || progress < TEMPO_RECOVERY_FROM) return
+        if (incomingSpeedAdjustment == 1.0 || progress < TEMPO_RECOVERY_FROM) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastTempoRecoverAt < TEMPO_UPDATE_MS && progress < 1f) return
         val linearRecovery = ((progress - TEMPO_RECOVERY_FROM) / (1f - TEMPO_RECOVERY_FROM)).coerceIn(0f, 1f)
         val recovery = ((1.0 - cos(linearRecovery * PI)) * 0.5).toFloat()
         val speedFactor = incomingSpeedAdjustment + (1.0 - incomingSpeedAdjustment) * recovery
-        val pitchFactor = incomingPitchAdjustment + (1.0 - incomingPitchAdjustment) * recovery
         val targetSpeed = (baseSpeed * speedFactor).toFloat().coerceIn(0.5f, 2f)
-        val targetPitch = (basePitch * pitchFactor).toFloat().coerceIn(0.8f, 1.25f)
+        val safePitch = basePitch.coerceIn(0.5f, 2f)
         val current = incomingPlayer.playbackParameters
-        if (abs(current.speed - targetSpeed) >= 0.002f || abs(current.pitch - targetPitch) >= 0.002f) {
-            incomingPlayer.playbackParameters = PlaybackParameters(targetSpeed, targetPitch)
+        if (abs(current.speed - targetSpeed) >= 0.002f || abs(current.pitch - safePitch) >= 0.001f) {
+            incomingPlayer.playbackParameters = PlaybackParameters(targetSpeed, safePitch)
         }
         lastTempoRecoverAt = now
     }

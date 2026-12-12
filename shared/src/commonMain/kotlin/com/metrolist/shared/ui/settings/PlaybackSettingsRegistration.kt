@@ -96,6 +96,50 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 settings.audioQuality = it
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
+            switch(
+                id = "flacLosslessStreaming",
+                title = stringResource(Res.string.flac_lossless_streaming),
+                description = stringResource(Res.string.flac_lossless_streaming_desc),
+                checked = settings.flacLosslessStreaming,
+            ) {
+                settings.flacLosslessStreaming = it
+                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            switch(
+                id = "tidalStreamingEnabled",
+                title = stringResource(Res.string.tidal_streaming_toggle),
+                description = stringResource(Res.string.tidal_streaming_toggle_desc),
+                checked = settings.tidalStreamingEnabled,
+            ) {
+                settings.tidalStreamingEnabled = it
+                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            if (settings.tidalStreamingEnabled) {
+                text(
+                    id = "tidalServerUrl",
+                    title = stringResource(Res.string.tidal_server_url_title),
+                    description = stringResource(Res.string.tidal_server_url_desc),
+                    value = settings.tidalServerUrl,
+                    placeholder = "https://hifi.example.org",
+                ) {
+                    settings.tidalServerUrl = it.trim()
+                }
+            }
+            switch(
+                id = "jioSaavnStreamingEnabled",
+                title = stringResource(Res.string.jiosaavn_streaming_toggle),
+                description = stringResource(Res.string.jiosaavn_streaming_toggle_desc),
+                checked = settings.jioSaavnStreamingEnabled,
+            ) {
+                settings.jioSaavnStreamingEnabled = it
+                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            navigation(
+                id = "stashAddons",
+                title = stringResource(Res.string.stash_addons_title),
+                description = stringResource(Res.string.stash_addons_desc),
+                destination = SettingsPageId.ADDONS,
+            )
             if (host.platform != SettingsPlatform.IOS) {
                 switch(
                     id = "sponsorBlockEnabled",
@@ -491,6 +535,27 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     selectedChoiceId = settings.keepScreenOnMode.name,
                     description = stringResource(Res.string.settings_screen_awake_summary),
                 ) { settings.keepScreenOnMode = KeepScreenOnMode.valueOf(it) }
+            }
+        }
+    }
+    page(
+        id = SettingsPageId.ADDONS,
+        title = stringResource(Res.string.stash_addons_title),
+        subtitle = stringResource(Res.string.stash_addons_desc),
+        icon = MetrolistIcons.Outlined.Extension,
+        tone = SettingsTone.CYAN,
+    ) {
+        group("addons", stringResource(Res.string.stash_addons_title)) {
+            custom(
+                id = "addonsManager",
+                title = stringResource(Res.string.stash_addons_title),
+            ) { onSettingValueChanged ->
+                StashAddonsManager(
+                    onChanged = {
+                        onSettingValueChanged()
+                        host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+                    },
+                )
             }
         }
     }

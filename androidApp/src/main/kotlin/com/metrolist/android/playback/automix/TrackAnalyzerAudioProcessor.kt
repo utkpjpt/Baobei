@@ -21,6 +21,7 @@ class TrackAnalyzerAudioProcessor(
     private var pendingFormat = AudioProcessor.AudioFormat.NOT_SET
     private var generation = 0L
     @Volatile private var run: AnalysisRun? = null
+    @Volatile private var pendingPreliminaryInput: AnalysisInput? = null
     private var mediaId: String? = null
     private var startPositionMs = 0L
     private var processedFrames = 0L
@@ -32,10 +33,15 @@ class TrackAnalyzerAudioProcessor(
         val mediaId: String?,
         private val tracker: BeatTracker,
         private val keyDetector: KeyDetector,
+        private val decimatedKeySamples: FloatArray,
+        private val decimatedKeyCount: Int,
         private val energyProfile: ByteArray,
         private val lowEnergyProfile: ByteArray,
     ) {
         private val result by lazy {
+            for (i in 0 until decimatedKeyCount) {
+                keyDetector.acceptDecimated(decimatedKeySamples[i])
+            }
             AnalysisSnapshot(
                 generation = generation,
                 mediaId = mediaId,
@@ -73,6 +79,9 @@ class TrackAnalyzerAudioProcessor(
     ) {
         val tracker = BeatTracker(format.sampleRate).also { it.beginAt(startPositionMs) }
         val keyDetector = KeyDetector(format.sampleRate)
+        val decimatedSamples = FloatArray(MAX_DECIMATED_KEY_SAMPLES)
+        var decimatedCount = 0
+        var preliminaryEmitted = false
         val bytesPerSample =
             when (format.encoding) {
                 C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT_BIG_ENDIAN -> 2
@@ -95,7 +104,10 @@ class TrackAnalyzerAudioProcessor(
 
     override fun isActive(): Boolean = supports(pendingFormat)
 
-    fun captureAnalysisInput(): AnalysisInput? = synchronized(lock) { run?.analysisInput }
+    fun captureAnalysisInput(): AnalysisInput? =
+        synchronized(lock) {
+            run?.analysisInput ?: pendingPreliminaryInput.also { pendingPreliminaryInput = null }
+        }
 
     fun energySnapshot(): EnergySnapshot? =
         synchronized(lock) {
@@ -152,19 +164,34 @@ class TrackAnalyzerAudioProcessor(
             val mixed = sum / channels
             val mono = if (mixed.isFinite()) mixed else 0f
             current.tracker.accept(mono)
-            if (current.analysisInput == null) current.keyDetector.accept(mono)
+            if (current.decimatedCount < MAX_DECIMATED_KEY_SAMPLES) {
+                current.keyDetector.decimateSample(mono)?.let { decimated ->
+                    current.decimatedSamples[current.decimatedCount++] = decimated
+                }
+            }
         }
-        if (current.analysisInput != null || !current.tracker.isAnalysisComplete) return false
+        val emitFinal = current.analysisInput == null && current.tracker.isAnalysisComplete
+        val emitPreliminary = !emitFinal && !current.preliminaryEmitted && current.tracker.isPreliminaryReady
+        if (!emitFinal && !emitPreliminary) return false
 
-        current.analysisInput =
+        if (emitPreliminary) current.preliminaryEmitted = true
+        val keySamplesCount = current.decimatedCount
+        val input =
             AnalysisInput(
                 generation = current.generation,
                 mediaId = current.mediaId,
                 tracker = current.tracker,
                 keyDetector = current.keyDetector,
+                decimatedKeySamples = if (emitFinal) current.decimatedSamples.copyOf(keySamplesCount) else FloatArray(0),
+                decimatedKeyCount = if (emitFinal) keySamplesCount else 0,
                 energyProfile = current.tracker.energyProfile(),
                 lowEnergyProfile = current.tracker.lowEnergyProfile(),
             )
+        if (emitFinal) {
+            current.analysisInput = input
+        } else {
+            pendingPreliminaryInput = input
+        }
         return true
     }
 
@@ -194,6 +221,7 @@ class TrackAnalyzerAudioProcessor(
     private fun beginAnalysis() {
         generation++
         processedFrames = 0L
+        pendingPreliminaryInput = null
         run =
             if (supports(format) && analysisEnabled()) {
                 AnalysisRun(generation, mediaId, format, startPositionMs)
@@ -243,5 +271,9 @@ class TrackAnalyzerAudioProcessor(
             mediaId = null
             beginAnalysis()
         }
+    }
+
+    private companion object {
+        private const val MAX_DECIMATED_KEY_SAMPLES = 12 * 4410
     }
 }

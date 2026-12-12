@@ -24,7 +24,7 @@ object OfflineAudioAnalyzer {
     private const val TAG = "BaobeiOfflineAnalyzer"
     private const val TIMEOUT_US = 8_000L
     private const val MAX_STALL_MS = 4_000L
-    private const val ANALYSIS_WINDOW_US = 32_000_000L
+    private const val ANALYSIS_WINDOW_US = 15_000_000L
 
     fun isLocalUri(uriString: String?): Boolean {
         if (uriString.isNullOrBlank()) return false
@@ -106,10 +106,13 @@ object OfflineAudioAnalyzer {
                             lastProgress = SystemClock.elapsedRealtime()
                             if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                             if (info.size > 0) {
-                                codec.getOutputBuffer(outIdx)?.let { buffer ->
+                                val buffer = codec.getOutputBuffer(outIdx)
+                                if (buffer != null) {
                                     feedMono(buffer, info, max(1, channelCount), beatTracker, keyDetector)
                                 }
-                                if (beatTracker.isAnalysisComplete || info.presentationTimeUs > ANALYSIS_WINDOW_US) {
+                                if ((beatTracker.isAnalysisComplete && keyDetector.hasEnoughData) ||
+                                    info.presentationTimeUs > ANALYSIS_WINDOW_US
+                                ) {
                                     outputDone = true
                                 }
                             }
@@ -151,14 +154,18 @@ object OfflineAudioAnalyzer {
                 limit(info.offset + info.size)
             }.asShortBuffer()
         val frames = shorts.remaining() / channels
-        val frame = ShortArray(channels)
-        for (i in 0 until frames) {
-            shorts.get(frame, 0, channels)
-            var sum = 0
-            for (c in 0 until channels) sum += frame[c]
-            val mono = (sum / channels.toFloat()) / 32768f
-            beatTracker.accept(mono)
-            keyDetector.accept(mono)
+        var c = 0
+        var sum = 0
+        for (i in 0 until frames * channels) {
+            sum += shorts.get()
+            c++
+            if (c == channels) {
+                val mono = (sum / channels.toFloat()) / 32768f
+                beatTracker.accept(mono)
+                if (!keyDetector.hasEnoughData) keyDetector.accept(mono)
+                sum = 0
+                c = 0
+            }
         }
     }
 }

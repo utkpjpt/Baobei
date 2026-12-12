@@ -20,6 +20,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import com.metrolist.shared.constants.AppleMiniPlayerHeight
+import com.metrolist.shared.ui.components.rememberIosOverscrollFactory
+import com.metrolist.shared.ui.navigation.VerticalFloatingNavReservedWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -202,6 +206,7 @@ import com.metrolist.android.ui.player.AndroidPlayerPlatform
 import com.metrolist.android.ui.player.MusicVideoSurface
 import com.metrolist.android.ui.player.PictureInPictureHelper
 import com.metrolist.android.ui.screens.AboutArtistScreen
+import com.metrolist.android.ui.screens.AiDjSetScreen
 import com.metrolist.android.ui.screens.AlbumScreen
 import com.metrolist.android.ui.screens.ArtistScreenHost
 import com.metrolist.android.ui.screens.AutoPlaylistScreen
@@ -468,11 +473,18 @@ fun MetrolistApp(
         BlockScreenshots()
     }
 
-    val artworkSeedColor =
+    val rawArtworkSeedColor =
         playbackViewModel.seedColor
             .collectAsState()
             .value
             .takeIf { songArtworkColorsEnabled }
+    var retainedArtworkSeedColor by remember { mutableStateOf<Color?>(null) }
+    if (!songArtworkColorsEnabled) {
+        retainedArtworkSeedColor = null
+    } else if (rawArtworkSeedColor != null) {
+        retainedArtworkSeedColor = rawArtworkSeedColor
+    }
+    val artworkSeedColor = retainedArtworkSeedColor ?: rawArtworkSeedColor
     MetrolistTheme(
         darkTheme = darkTheme,
         dynamicColor = materialYouEnabled && hasDynamicColorSdk && artworkSeedColor == null,
@@ -845,8 +857,7 @@ fun MetrolistApp(
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
         val useFloatingNavBar =
-            Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
-                navigationSuiteType.isNavigationBar
+            Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation
         val isImeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
         val shouldHideMiniPlayerForIme = adaptiveLayout.heightBreakpoint == AdaptiveHeightBreakpoint.COMPACT && isImeVisible
         val shouldShowMiniPlayer = hasMedia
@@ -903,10 +914,12 @@ fun MetrolistApp(
         val hasBottomNavigation = navigationSuiteType.isNavigationBar
         val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopMiniPlayer
         val isModernMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopMiniPlayer
+        val isAppleMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.APPLE && !useDesktopMiniPlayer
         val miniPlayerBottomSpacing =
             when {
                 isExpressiveMiniPlayer -> ModernMiniPlayerBottomSpacing
                 isModernMiniPlayer -> ModernMiniPlayerBottomSpacing
+                isAppleMiniPlayer -> ModernMiniPlayerBottomSpacing
                 else -> 0.dp
             }
         val hiddenMiniPlayerBottomOffset = safeBottomPadding + miniPlayerBottomSpacing
@@ -924,6 +937,8 @@ fun MetrolistApp(
                 ExpressiveMiniPlayerHeight
             } else if (isModernMiniPlayer) {
                 modernMiniPlayerHeight(LocalDensity.current)
+            } else if (isAppleMiniPlayer) {
+                AppleMiniPlayerHeight
             } else {
                 MiniPlayerHeight
             }
@@ -969,7 +984,13 @@ fun MetrolistApp(
                 adaptiveFormFactor == AdaptiveFormFactor.TOUCH &&
                 useNavigationRail
             ) {
-                WideNavigationRailCollapsedWidth * navigationVisibilityProgress.value
+                val railWidth =
+                    if (navigationSuiteType == NavigationSuiteType.NavigationRail) {
+                        VerticalFloatingNavReservedWidth
+                    } else {
+                        WideNavigationRailCollapsedWidth
+                    }
+                railWidth * navigationVisibilityProgress.value
             } else {
                 0.dp
             }
@@ -977,8 +998,7 @@ fun MetrolistApp(
         val menuState = remember { MenuState() }
         val menuAnchor = rememberCursorContextMenuState()
         val navigationMotion = rememberNavigationMotion()
-        // Stretch overscroll re-renders the whole list into an offscreen layer every frame at the edges.
-        val overscrollFactory = LocalOverscrollFactory.current
+        val overscrollFactory = rememberIosOverscrollFactory()
 
         var tvAppHasFocus by remember { mutableStateOf(false) }
         NavigationContentProvider(
@@ -2680,6 +2700,7 @@ fun getEntryProvider(
                 onNavigateToPlaylist = { id, thumbnail -> navigator.navigate(Screen.Playlist(id, thumbnailHint = thumbnail)) },
                 onNavigateToPodcast = { podcastId -> navigator.navigate(Screen.Podcast(podcastId)) },
                 onNavigateToPlaylistImport = { navigator.navigate(Screen.PlaylistImport) },
+                onNavigateToAiDjMix = { navigator.navigate(Screen.AiDjMix()) },
                 onNavigateToWrapped = { navigator.navigate(Screen.Wrapped) },
                 onNavigateToAutoPlaylist = { type ->
                     if (type == "wrapped") {
@@ -2999,6 +3020,17 @@ fun getEntryProvider(
 
         entry<Screen.Downloads>(metadata = navTabMetadata) {
             DownloadsScreen(onNavigateBack = { navigator.goBack() })
+        }
+
+        entry<Screen.AiDjMix>(metadata = navTabMetadata) { route ->
+            AiDjSetScreen(
+                onNavigateBack = { navigator.goBack() },
+                seedSongId = route.seedSongId,
+                startInConcertMode = route.startInConcertMode,
+                onPlaylistSaved = { playlistId ->
+                    navigator.navigate(Screen.Playlist(playlistId))
+                },
+            )
         }
 
         entry<Screen.Storage>(metadata = navTabMetadata) {

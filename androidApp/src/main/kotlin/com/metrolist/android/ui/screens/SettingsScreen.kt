@@ -396,6 +396,10 @@ fun SettingsScreen(
                         )
                     },
                     rememberMetroEqProfilePicker = { onPicked -> rememberMetroEqProfilePicker(onPicked) },
+                    onOpenUrl = { url ->
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        context.startActivity(intent)
+                    },
                     onClose = onNavigateBack,
                     onOpenArtist = onNavigateToArtist,
                     homeSections = settingsHomeSections(homeState),

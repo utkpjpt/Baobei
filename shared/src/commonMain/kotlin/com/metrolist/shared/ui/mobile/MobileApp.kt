@@ -111,7 +111,10 @@ import coil3.compose.LocalPlatformContext
 import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.metrolist.shared.api.artwork.AnimatedArtworkService
 import com.metrolist.shared.auth.YouTubeSessionState
+import androidx.compose.foundation.LocalOverscrollFactory
+import com.metrolist.shared.constants.AppleMiniPlayerHeight
 import com.metrolist.shared.constants.MiniPlayerHeight
+import com.metrolist.shared.ui.components.rememberIosOverscrollFactory
 import com.metrolist.shared.constants.ModernMiniPlayerBottomSpacing
 import com.metrolist.shared.constants.modernMiniPlayerHeight
 import com.metrolist.shared.db.MusicDatabase
@@ -801,6 +804,7 @@ fun MobileApp(
         when (Settings.shared.miniPlayerType) {
             MiniPlayerType.MODERN -> modernMiniPlayerHeight(LocalDensity.current)
             MiniPlayerType.EXPRESSIVE -> ExpressiveMiniPlayerHeight
+            MiniPlayerType.APPLE -> AppleMiniPlayerHeight
             else -> MiniPlayerHeight
         }
     var playerSheetSettled by remember { mutableStateOf(false) }
@@ -823,7 +827,9 @@ fun MobileApp(
         pureBlack = pureBlack,
         seedFromArtwork = artworkSeedColor != null,
     ) {
+        val iosOverscrollFactory = rememberIosOverscrollFactory()
         NavigationContentProvider(
+            LocalOverscrollFactory provides iosOverscrollFactory,
             LocalNavigationContainerState provides containers,
             LocalPlaybackController provides playbackController,
             LocalContentObscured provides

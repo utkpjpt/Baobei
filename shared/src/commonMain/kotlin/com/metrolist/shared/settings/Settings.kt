@@ -157,11 +157,15 @@ import com.metrolist.shared.constants.LyricsShareImageStyleKey
 import com.metrolist.shared.constants.LyricsShowOriginalLyricsKey
 import com.metrolist.shared.constants.LyricsYoutubeCaptionsEnabledKey
 import com.metrolist.shared.constants.MatugenThemeKey
+import com.metrolist.shared.constants.AddonsJsonKey
+import com.metrolist.shared.constants.FlacLosslessStreamingKey
+import com.metrolist.shared.constants.JioSaavnStreamingEnabledKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
 import com.metrolist.shared.constants.MultilineSongTitlesKey
 import com.metrolist.shared.constants.MusicVideoCacheJsonKey
 import com.metrolist.shared.constants.MusicVideoPlaybackEnabledKey
 import com.metrolist.shared.constants.MusicVideoQualityKey
+import com.metrolist.shared.constants.NavBarMeltTransitionKey
 import com.metrolist.shared.constants.PauseOnMuteKey
 import com.metrolist.shared.constants.PendingContinuePlaybackKey
 import com.metrolist.shared.constants.PendingRemoteLibraryRemovalKeysJsonKey
@@ -215,6 +219,11 @@ import com.metrolist.shared.constants.SongShareLinkKey
 import com.metrolist.shared.constants.SpeedDialArtworkRefreshTimesKey
 import com.metrolist.shared.constants.SpeedDialSurprisePinnedKey
 import com.metrolist.shared.constants.SponsorBlockEnabledKey
+import com.metrolist.shared.constants.SpotifySpDcCookieKey
+import com.metrolist.shared.constants.SpotifySpTCookieKey
+import com.metrolist.shared.constants.SpotifyUsernameKey
+import com.metrolist.shared.constants.StreamPlayOrderJsonKey
+import com.metrolist.shared.constants.SupportGoalRaisedUsdKey
 import com.metrolist.shared.constants.SupportPromptDismissedKey
 import com.metrolist.shared.constants.SupportPromptLaunchThresholdKey
 import com.metrolist.shared.constants.SupportPromptLaunchesKey
@@ -222,10 +231,13 @@ import com.metrolist.shared.constants.SwipeToRemoveFromQueueKey
 import com.metrolist.shared.constants.SwipeToRemoveSongKey
 import com.metrolist.shared.constants.SwipeToSongKey
 import com.metrolist.shared.constants.TempoPitchPresetsJsonKey
+import com.metrolist.shared.constants.TidalServerUrlKey
+import com.metrolist.shared.constants.TidalStreamingEnabledKey
 import com.metrolist.shared.constants.TokenLoginWarningDismissedKey
 import com.metrolist.shared.constants.UpdateInstallMethodKey
 import com.metrolist.shared.constants.UseLegacyShuffleKey
 import com.metrolist.shared.constants.VarispeedKey
+import com.metrolist.shared.constants.VerticalNavigationKey
 import com.metrolist.shared.constants.VideoViewerVisibleKey
 import com.metrolist.shared.constants.VoiceSearchEnabledKey
 import com.metrolist.shared.constants.WrappedCardDismissedYearKey
@@ -456,7 +468,7 @@ class Settings(
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
     var playerType by preference(PlayerType.MODERN)
-    var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
+    var miniPlayerType by preference(MiniPlayerType.APPLE)
     var useRoundedRectPlayButton by preference(false)
     var playerActionsAtBottom by preference(PlayerActionsAtBottomKey, false)
     var cropAlbumArt by preference(true)
@@ -467,6 +479,8 @@ class Settings(
     var enableLandscapeScaling by preference(EnableLandscapeScalingKey, false)
     var multilineSongTitles by preference(MultilineSongTitlesKey, false)
     var forceBottomNavBar by preference(ForceBottomNavBarKey, false)
+    var verticalNavigation by preference(VerticalNavigationKey, true)
+    var navBarMeltTransition by preference(NavBarMeltTransitionKey, true)
     var slimNavBar by preference(SlimNavBarKey, false)
     var floatingNavBar by preference(FloatingNavBarKey, true)
     var floatingTopBar by preference(FloatingTopBarKey, true)
@@ -474,6 +488,16 @@ class Settings(
     var force120Hz by preference(true)
     var floatingSearch by preference(false)
     var voiceSearchEnabled by preference(VoiceSearchEnabledKey, true)
+    var flacLosslessStreaming by preference(FlacLosslessStreamingKey, true)
+    var tidalStreamingEnabled by preference(TidalStreamingEnabledKey, true)
+    var tidalServerUrl by preference(TidalServerUrlKey, "")
+    var jioSaavnStreamingEnabled by preference(JioSaavnStreamingEnabledKey, true)
+    var addonsJson by preference(AddonsJsonKey, "[]")
+    var streamPlayOrderJson by preference(StreamPlayOrderJsonKey, "")
+    var spotifySpDcCookie by preference(SpotifySpDcCookieKey, "")
+    var spotifySpTCookie by preference(SpotifySpTCookieKey, "")
+    var spotifyUsername by preference(SpotifyUsernameKey, "")
+    var supportGoalRaisedUsd by preference(SupportGoalRaisedUsdKey, 0f)
 
     var playerCanvasEnabled by preference(false)
 

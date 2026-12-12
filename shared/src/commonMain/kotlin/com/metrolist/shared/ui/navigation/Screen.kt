@@ -179,6 +179,12 @@ sealed class Screen : NavKey {
     data class AutoPlaylist(
         val type: String,
     ) : Screen()
+
+    @Serializable
+    data class AiDjMix(
+        val seedSongId: String? = null,
+        val startInConcertMode: Boolean = true,
+    ) : Screen()
 }
 
 val Screen.navigationId: String?

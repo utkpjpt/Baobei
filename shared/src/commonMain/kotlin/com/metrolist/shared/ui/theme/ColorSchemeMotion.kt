@@ -1,6 +1,8 @@
 package com.metrolist.shared.ui.theme
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
@@ -37,7 +39,12 @@ fun animateColorScheme(
         end = colorScheme
         val animate = enabled && start !== end
         progress.snapTo(if (animate) 0f else 1f)
-        if (animate) progress.animateTo(1f, motionScheme.defaultEffectsSpec())
+        if (animate) {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+            )
+        }
     }
     return displayed
 }

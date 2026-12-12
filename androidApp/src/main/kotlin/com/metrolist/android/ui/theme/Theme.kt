@@ -107,7 +107,7 @@ fun MetrolistTheme(
             }
             key(darkTheme, contrast) {
                 val initial =
-                    remember(themeColorFromArtwork) { (themeColor to themeColorFromArtwork to paletteStyle) to generateScheme() }
+                    remember { (themeColor to themeColorFromArtwork to paletteStyle) to generateScheme() }
                 val scheme by produceState(
                     initialValue = initial.second,
                     key1 = themeColor,

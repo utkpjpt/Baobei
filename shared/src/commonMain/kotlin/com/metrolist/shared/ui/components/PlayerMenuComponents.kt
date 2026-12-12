@@ -1,7 +1,10 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +69,13 @@ fun PlayerMenuActionGroup(
                     index == actions.lastIndex -> RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
                     else -> RoundedCornerShape(6.dp)
                 }
+            val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+            val cardColor =
+                if (MaterialTheme.colorScheme.surfaceContainerHigh.luminance() < 0.02f) {
+                    Color(0xFF1D1D23)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                }
             Card(
                 onClick = action.onClick,
                 enabled = action.enabled,
@@ -77,9 +87,16 @@ fun PlayerMenuActionGroup(
                         .tvFocusHighlight(shape)
                         .navigationPopupSource(shape),
                 shape = shape,
+                border =
+                    if (isDark) {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f))
+                    } else {
+                        null
+                    },
                 colors =
                     CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        containerColor = cardColor,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                     ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {

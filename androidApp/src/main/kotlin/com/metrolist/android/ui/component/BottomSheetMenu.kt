@@ -43,6 +43,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -119,6 +120,18 @@ fun AdaptiveModalBottomSheet(
     gesturesEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val sheetContainerColor =
+        if (containerColor.luminance() < 0.02f) {
+            Color(0xFF141418)
+        } else {
+            containerColor
+        }
+    val resolvedContentColor =
+        if (contentColor == Color.Unspecified || containerColor != sheetContainerColor) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            contentColor
+        }
     if (LocalIsTv.current) {
         Dialog(onDismissRequest = onDismissRequest) {
             ApplyPlayerImmersiveMode()
@@ -136,8 +149,8 @@ fun AdaptiveModalBottomSheet(
                         .widthIn(max = sheetMaxWidth)
                         .heightIn(max = 640.dp),
                 shape = shape,
-                color = containerColor,
-                contentColor = contentColor,
+                color = sheetContainerColor,
+                contentColor = resolvedContentColor,
                 tonalElevation = tonalElevation,
             ) {
                 Column(
@@ -159,8 +172,8 @@ fun AdaptiveModalBottomSheet(
             sheetState = sheetState,
             sheetMaxWidth = sheetMaxWidth,
             shape = shape,
-            containerColor = containerColor,
-            contentColor = contentColor,
+            containerColor = sheetContainerColor,
+            contentColor = resolvedContentColor,
             tonalElevation = tonalElevation,
             scrimColor = scrimColor,
             dragHandle = dragHandle,

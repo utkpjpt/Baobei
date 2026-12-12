@@ -8,10 +8,14 @@
 package com.metrolist.android.ui.components
 
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -114,7 +118,11 @@ import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.ui.player.MusicVideoSurface
 import com.metrolist.android.ui.theme.PlayerColorExtractor
+import com.metrolist.shared.constants.AppleMiniPlayerHeight
 import com.metrolist.shared.constants.MiniPlayerHeight
+import com.metrolist.shared.ui.components.elasticStretchLayerBlock
+import com.metrolist.shared.ui.components.iosBouncePress
+import com.metrolist.shared.ui.components.rememberElasticStretch
 import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
 import com.metrolist.shared.constants.modernMiniPlayerHeight
 import com.metrolist.shared.db.MusicDatabase
@@ -209,6 +217,7 @@ fun MiniPlayer(
     val miniPlayerActive = bottomSheetState?.isCollapsed != false && lifecycleState == Lifecycle.State.RESUMED
     val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopLayout
     val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
+    val isApple = Settings.shared.miniPlayerType == MiniPlayerType.APPLE && !useDesktopLayout
     val expressiveProgressEnabled = isExpressiveMiniPlayer && Settings.shared.showExpressiveMiniPlayerProgress
     val progressActive = miniPlayerActive && (!isExpressiveMiniPlayer || expressiveProgressEnabled) && !useDesktopLayout && !isLive
     var progressWidthPx by remember { mutableIntStateOf(0) }
@@ -661,17 +670,29 @@ internal fun MiniPlayerCard(
                 }
         }
     }
-    val backgroundColor = if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val isLightMode = MaterialTheme.colorScheme.surface.luminance() >= 0.5f
+    val targetBackgroundColor =
+        when {
+            useSolidBlackMiniPlayer -> Color.Black
+            isLightMode -> MaterialTheme.colorScheme.surfaceContainerHigh
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        }
+    val backgroundColor by animateColorAsState(
+        targetValue = targetBackgroundColor,
+        animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
+        label = "miniPlayerBg",
+    )
     val contentColor =
         if (useSolidBlackMiniPlayer || useGradientMiniPlayer || useBlurMiniPlayer) Color.White else MaterialTheme.colorScheme.onSurface
-    val secondaryContentColor = contentColor.copy(alpha = 0.7f)
-    val buttonBorderColor = contentColor.copy(alpha = 0.3f)
+    val secondaryContentColor = contentColor.copy(alpha = if (isLightMode && !useBlurMiniPlayer && !useGradientMiniPlayer && !useSolidBlackMiniPlayer) 0.78f else 0.72f)
+    val buttonBorderColor = contentColor.copy(alpha = if (isLightMode) 0.24f else 0.30f)
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val miniPlayerType = Settings.shared.miniPlayerType
     val isModern = miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
+    val isApple = miniPlayerType == MiniPlayerType.APPLE && !useDesktopLayout
 
     val animatedScale =
         animateFloatAsState(
@@ -685,6 +706,8 @@ internal fun MiniPlayerCard(
             0.dp
         } else if (isModern) {
             modernMiniPlayerHeight(LocalDensity.current) / 2
+        } else if (isApple) {
+            AppleMiniPlayerHeight / 2
         } else {
             16.dp
         }
@@ -698,6 +721,8 @@ internal fun MiniPlayerCard(
                         DesktopMiniPlayerHeight
                     } else if (isModern) {
                         modernMiniPlayerHeight(LocalDensity.current)
+                    } else if (isApple) {
+                        AppleMiniPlayerHeight
                     } else {
                         MiniPlayerHeight
                     },
@@ -747,44 +772,32 @@ internal fun MiniPlayerCard(
         elevation = 8.dp,
         color = backgroundColor,
         border =
-            if (isModern) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-            } else {
-                null
+            when {
+                isModern -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isLightMode) 0.22f else 0.3f))
+                isLightMode && !useSolidBlackMiniPlayer -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                else -> null
             },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (useBlurMiniPlayer) {
-                if (!supportsNativeBlur()) {
-                    BlurredArtworkBackground(
-                        url = artworkUrl,
-                        modifier = Modifier.matchParentSize(),
-                        blurRadiusPx = miniPlayerBlurRadiusPx,
-                        crossfade = true,
-                    )
-                } else {
-                    AsyncImage(
-                        url = artworkUrl,
-                        contentDescription = null,
-                        modifier =
-                            Modifier
-                                .matchParentSize()
-                                .nativeBlurCompat(miniPlayerBlurRadiusPx),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
+                BlurredArtworkBackground(
+                    url = artworkUrl,
+                    modifier = Modifier.matchParentSize(),
+                    blurRadiusPx = miniPlayerBlurRadiusPx,
+                    crossfade = true,
+                )
                 Box(
                     modifier =
                         Modifier
                             .matchParentSize()
                             .background(
-                                Color.Black.copy(alpha = 0.45f),
+                                Color.Black.copy(alpha = 0.44f),
                             ),
                 )
             }
 
             if (useGradientMiniPlayer) {
-                val colors =
+                val targetGradient =
                     if (gradientColors.isNotEmpty()) {
                         gradientColors
                     } else {
@@ -793,12 +806,22 @@ internal fun MiniPlayerCard(
                             MaterialTheme.colorScheme.surfaceContainer,
                         )
                     }
+                val startColor by animateColorAsState(
+                    targetValue = targetGradient.first(),
+                    animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+                    label = "miniPlayerGradStart",
+                )
+                val endColor by animateColorAsState(
+                    targetValue = targetGradient.last(),
+                    animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing),
+                    label = "miniPlayerGradEnd",
+                )
                 Box(
                     Modifier
                         .fillMaxSize()
                         .background(
-                            Brush.horizontalGradient(colors),
-                        ).background(Color.Black.copy(alpha = 0.15f)),
+                            Brush.horizontalGradient(listOf(startColor, endColor)),
+                        ).background(Color.Black.copy(alpha = if (isLightMode) 0.26f else 0.16f)),
                 )
             }
 
@@ -1012,6 +1035,28 @@ private fun MiniPlayerContent(
             artistId = artistId,
             isArtistSubscribed = isArtistSubscribed,
             onSubscribeToggle = onSubscribeToggle,
+            videoPlayer = videoPlayer,
+            showVideo = showVideo,
+        )
+    } else if (miniPlayerType == MiniPlayerType.APPLE) {
+        AppleMiniPlayerContent(
+            modifier = modifier,
+            metadataModifier = metadataModifier,
+            currentSong = currentSong,
+            isLive = isLive,
+            marqueeModifier = marqueeModifier,
+            artworkUrl = artworkUrl,
+            nextArtworkUrl = nextArtworkUrl,
+            artworkCrossfadeProgress = artworkCrossfadeProgress,
+            isPlaying = isPlaying,
+            isPlaybackLoading = isPlaybackLoading,
+            contentColor = contentColor,
+            secondaryContentColor = secondaryContentColor,
+            onTogglePlayPause = onTogglePlayPause,
+            canSkipNext = canSkipNext,
+            onSkipNext = onSkipNext,
+            isListenTogetherGuest = isListenTogetherGuest,
+            isMuted = isMuted,
             videoPlayer = videoPlayer,
             showVideo = showVideo,
         )
@@ -1288,6 +1333,173 @@ private fun VintageMiniPlayerContent(
                 imageVector = MetrolistIcons.Rounded.SkipNext,
                 contentDescription = stringResource(Res.string.next),
                 modifier = Modifier.size(28.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppleMiniPlayerContent(
+    modifier: Modifier = Modifier,
+    metadataModifier: Modifier,
+    currentSong: SongItem,
+    isLive: Boolean,
+    marqueeModifier: Modifier,
+    artworkUrl: String?,
+    nextArtworkUrl: String?,
+    artworkCrossfadeProgress: () -> Float,
+    isPlaying: Boolean,
+    isPlaybackLoading: Boolean,
+    contentColor: Color,
+    secondaryContentColor: Color,
+    onTogglePlayPause: () -> Unit,
+    canSkipNext: Boolean,
+    onSkipNext: () -> Unit,
+    isListenTogetherGuest: Boolean,
+    isMuted: Boolean,
+    videoPlayer: androidx.media3.common.Player?,
+    showVideo: Boolean,
+) {
+    val playElastic = rememberElasticStretch()
+    val playInteraction = remember { MutableInteractionSource() }
+    val nextElastic = rememberElasticStretch()
+    val nextInteraction = remember { MutableInteractionSource() }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(start = 12.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(contentColor.copy(alpha = 0.12f)),
+        ) {
+            if (showVideo) {
+                MusicVideoSurface(
+                    player = videoPlayer,
+                    artworkUrl = artworkUrl,
+                    fillContainer = true,
+                    showControls = false,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                CrossfadeArtwork(
+                    currentUrl = artworkUrl,
+                    nextUrl = nextArtworkUrl,
+                    progress = artworkCrossfadeProgress,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(10.dp))
+
+        Column(
+            modifier = Modifier.weight(1f).then(metadataModifier),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (isLive || currentSong.isLive) {
+                    LiveBadge(compact = true)
+                }
+                Text(
+                    text = currentSong.title,
+                    color = contentColor,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.2).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = marqueeModifier,
+                )
+            }
+            Text(
+                text = currentSong.artists.joinToString { it.displayName }.takeIf { it.isNotBlank() } ?: stringResource(Res.string.unknown),
+                color = secondaryContentColor,
+                fontSize = 11.5.sp,
+                lineHeight = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = marqueeModifier,
+            )
+        }
+
+        Spacer(modifier = Modifier.width(6.dp))
+
+        IconButton(
+            onClick = onTogglePlayPause,
+            interactionSource = playInteraction,
+            modifier =
+                Modifier
+                    .size(38.dp)
+                    .graphicsLayer(elasticStretchLayerBlock(playElastic))
+                    .iosBouncePress(playInteraction, pressedScale = 0.88f)
+                    .then(playElastic.gestureModifier)
+                    .testTag("mini_player_play")
+                    .tvFocusHighlight(CircleShape, scale = 1f),
+            shapes = IconButtonDefaults.shapes(),
+        ) {
+            if (isPlaybackLoading) {
+                val loadingText = stringResource(Res.string.loading)
+                LoadingIndicator(
+                    modifier = Modifier.size(22.dp).semantics { contentDescription = loadingText },
+                    color = contentColor,
+                )
+            } else {
+                Icon(
+                    imageVector =
+                        when {
+                            isListenTogetherGuest && isMuted -> MetrolistIcons.AutoMirrored.Filled.VolumeOff
+                            isListenTogetherGuest -> MetrolistIcons.AutoMirrored.Filled.VolumeUp
+                            isPlaying -> MetrolistIcons.Rounded.Pause
+                            else -> MetrolistIcons.Rounded.PlayArrow
+                        },
+                    contentDescription =
+                        stringResource(
+                            when {
+                                isListenTogetherGuest && isMuted -> Res.string.unmute
+                                isListenTogetherGuest -> Res.string.mute
+                                isPlaying -> Res.string.pause
+                                else -> Res.string.play
+                            },
+                        ),
+                    modifier = Modifier.size(22.dp),
+                    tint = contentColor,
+                )
+            }
+        }
+
+        IconButton(
+            onClick = onSkipNext,
+            enabled = canSkipNext && !isListenTogetherGuest,
+            interactionSource = nextInteraction,
+            modifier =
+                Modifier
+                    .size(36.dp)
+                    .graphicsLayer(elasticStretchLayerBlock(nextElastic))
+                    .iosBouncePress(nextInteraction, pressedScale = 0.88f)
+                    .then(nextElastic.gestureModifier)
+                    .testTag("mini_player_skip_next")
+                    .tvFocusHighlight(CircleShape, scale = 1f),
+            shapes = IconButtonDefaults.shapes(),
+        ) {
+            Icon(
+                imageVector = MetrolistIcons.Rounded.SkipNext,
+                contentDescription = stringResource(Res.string.next),
+                modifier = Modifier.size(22.dp),
+                tint = if (canSkipNext && !isListenTogetherGuest) contentColor else contentColor.copy(alpha = 0.35f),
             )
         }
     }

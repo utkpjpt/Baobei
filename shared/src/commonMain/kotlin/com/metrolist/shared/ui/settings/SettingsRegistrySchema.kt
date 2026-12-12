@@ -65,6 +65,8 @@ enum class SettingsPageId {
     DEVICE_CONNECT,
     LISTEN_TOGETHER,
     EQUALIZER,
+    SPOTIFY,
+    ADDONS,
 }
 
 enum class SettingsChangeEffect {
@@ -138,6 +140,8 @@ data class SharedSettingsHost(
     val refreshablePages: Set<SettingsPageId> = emptySet(),
     val onPageRefresh: (SettingsPageId) -> Unit = {},
     val rememberMetroEqProfilePicker: (@Composable (onPicked: (fileName: String, content: String) -> Unit) -> () -> Unit)? = null,
+    val onOpenUrl: ((String) -> Unit)? = null,
+    val onCopyText: ((label: String, text: String) -> Unit)? = null,
 )
 
 enum class SettingsControl {

@@ -104,6 +104,7 @@ import com.metrolist.shared.db.isHistoryPlaylistId
 import com.metrolist.shared.db.refreshUploadedSongs
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_cannot_be_undone
+import com.metrolist.shared.generated.resources.ai_dj_mix_title
 import com.metrolist.shared.generated.resources.android_auto_youtube_playlist
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.create_playlist
@@ -189,6 +190,7 @@ fun LibraryScreen(
     onNavigateToPodcast: (String) -> Unit = {},
     onNavigateToAutoPlaylist: ((String) -> Unit)? = null,
     onNavigateToPlaylistImport: () -> Unit = {},
+    onNavigateToAiDjMix: () -> Unit = {},
     onNavigateToWrapped: () -> Unit = {},
     floatingActionsBottomInset: State<Dp>,
     scrollToTopEvents: Flow<Long> = emptyFlow(),
@@ -846,9 +848,9 @@ fun LibraryScreen(
             ) {
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                     DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(0, 3).shape).navigationPopupSource(),
+                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(0, 4).shape).navigationPopupSource(),
                         text = { Text(stringResource(Res.string.create_playlist)) },
-                        shape = groupedMenuItemShapes(0, 3).shape,
+                        shape = groupedMenuItemShapes(0, 4).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             remoteCreationAvailable = GlobalYouTubeRepository.instance.canManagePlaylists()
@@ -857,18 +859,27 @@ fun LibraryScreen(
                         },
                     )
                     DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(1, 3).shape),
+                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(1, 4).shape),
+                        text = { Text(stringResource(Res.string.ai_dj_mix_title)) },
+                        shape = groupedMenuItemShapes(1, 4).shape,
+                        onClick = {
+                            showNewPlaylistMenu = false
+                            onNavigateToAiDjMix()
+                        },
+                    )
+                    DropdownMenuItem(
+                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(2, 4).shape),
                         text = { Text(stringResource(Res.string.import_playlist)) },
-                        shape = groupedMenuItemShapes(1, 3).shape,
+                        shape = groupedMenuItemShapes(2, 4).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             onNavigateToPlaylistImport()
                         },
                     )
                     DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(2, 3).shape),
+                        modifier = Modifier.tvFocusHighlight(groupedMenuItemShapes(3, 4).shape),
                         text = { Text(stringResource(Res.string.wrapped)) },
-                        shape = groupedMenuItemShapes(2, 3).shape,
+                        shape = groupedMenuItemShapes(3, 4).shape,
                         onClick = {
                             showNewPlaylistMenu = false
                             onNavigateToWrapped()

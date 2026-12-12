@@ -18,6 +18,7 @@ import com.metrolist.shared.settings.Settings
 
 val MiniPlayerHeight = 64.dp
 val ModernMiniPlayerHeight = 66.dp
+val AppleMiniPlayerHeight = 56.dp
 
 fun modernMiniPlayerHeight(density: Density): Dp =
     with(density) {

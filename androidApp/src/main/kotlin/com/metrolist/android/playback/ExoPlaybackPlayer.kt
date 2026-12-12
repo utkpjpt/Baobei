@@ -422,6 +422,7 @@ class ExoPlaybackPlayer(
                 normalization,
                 autoMixChain.analyzer,
                 autoMixChain.filter,
+                autoMixChain.stemMix,
                 autoMixChain.delay,
                 autoMixChain.ambience,
                 autoMixChain.tail,
@@ -2193,6 +2194,7 @@ class ExoPlaybackPlayer(
         crossfadeMs: Long,
     ) {
         val incoming = nextPlayer ?: return
+        val params = currentTempoPitch()
         autoMixEngine.startTransition(
             outgoingPlayer = exo,
             incomingPlayer = incoming,
@@ -2201,7 +2203,8 @@ class ExoPlaybackPlayer(
             outgoingPositionMs = exo.currentPosition.coerceAtLeast(0L),
             incomingCueMs = incoming.currentPosition.coerceAtLeast(0L),
             crossfadeMs = crossfadeMs,
-            baseSpeed = currentTempoPitch().speed,
+            baseSpeed = params.speed,
+            basePitch = params.pitch,
         )
     }
 

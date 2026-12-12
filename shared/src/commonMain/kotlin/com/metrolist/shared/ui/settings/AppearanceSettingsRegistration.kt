@@ -491,6 +491,21 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     description = stringResource(Res.string.settings_initial_tab_summary),
                 ) { settings.updateDefaultOpenTab(it) }
                 switch(
+                    id = "verticalNavigation",
+                    title = stringResource(Res.string.appearance_vertical_navigation),
+                    description = stringResource(Res.string.appearance_vertical_navigation_desc),
+                    checked = settings.verticalNavigation,
+                ) {
+                    settings.verticalNavigation = it
+                    if (it) settings.forceBottomNavBar = false
+                }
+                switch(
+                    id = "navBarMeltTransition",
+                    title = stringResource(Res.string.nav_bar_melt_transition),
+                    description = stringResource(Res.string.nav_bar_melt_transition_desc),
+                    checked = settings.navBarMeltTransition,
+                ) { settings.navBarMeltTransition = it }
+                switch(
                     id = "slimNavigation",
                     title = stringResource(Res.string.appearance_slim_bottom_nav),
                     description = stringResource(Res.string.appearance_slim_bottom_nav_description),
@@ -946,6 +961,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
     if (SettingsPageId.MINI_PLAYER_STYLE in host.availablePages) {
         val miniPlayerTypeChoices =
             listOf(
+                SettingsChoice(MiniPlayerType.APPLE.name, stringResource(Res.string.player_type_apple)),
                 SettingsChoice(MiniPlayerType.EXPRESSIVE.name, stringResource(Res.string.player_type_expressive)),
                 SettingsChoice(MiniPlayerType.MODERN.name, stringResource(Res.string.player_type_modern)),
                 SettingsChoice(MiniPlayerType.VINTAGE.name, stringResource(Res.string.player_type_vintage)),

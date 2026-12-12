@@ -77,16 +77,26 @@ class KeyDetector(inputSampleRate: Int) {
 
     val hasEnoughData: Boolean get() = blocksAnalyzed >= MIN_BLOCKS
 
-    fun accept(sample: Float) {
-        val filtered = antiAlias.process(sample.toDouble())
-        if (++decimationCounter < decimation) return
-        decimationCounter = 0
+    val decimationRate: Int get() = workingRate
 
-        block[blockFill++] = filtered
+    fun decimateSample(sample: Float): Float? {
+        val filtered = antiAlias.process(sample.toDouble())
+        if (++decimationCounter < decimation) return null
+        decimationCounter = 0
+        return filtered.toFloat()
+    }
+
+    fun acceptDecimated(sample: Float) {
+        block[blockFill++] = sample.toDouble()
         if (blockFill < BLOCK_SIZE) return
 
         analyzeBlock()
         blockFill = 0
+    }
+
+    fun accept(sample: Float) {
+        val decimated = decimateSample(sample) ?: return
+        acceptDecimated(decimated)
     }
 
     private fun analyzeBlock() {

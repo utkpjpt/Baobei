@@ -55,6 +55,8 @@ class SpotifyImportManager(
                         installed = true
                         client.also {
                             saveStoredSession(sessionJson.encodeToString(candidate.session))
+                            com.metrolist.shared.settings.Settings.shared.spotifySpDcCookie = spDc
+                            SpotifyConnectivityManager.syncFromSettings()
                             client = candidate
                         }
                     }

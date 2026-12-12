@@ -2,19 +2,20 @@ package com.metrolist.shared.playback.automix
 
 enum class TransitionStyle {
     TRANSPARENT,
+    STEM_BEAT_BRIDGE,
+    STEM_DRUM_GROOVE,
+    STEM_BASS_SURGE,
     REVERB_BLOOM,
     DELAY_BLEND,
     ECHO_FREEZE,
-    TAPE_STOP,
     BASS_DROP,
-    PITCH_BLEND,
 }
 
 object TransitionSelector {
     /**
-     * Beat- and energy-aware creative mix selection for live DJ transitions:
-     * high-BPM / high-beat pairs get punchy bass drops, pitch blends, synced delays, echo freezes
-     * and tight brakes; melodic or softer transitions rotate through reverb bloom, pitch & warm echo.
+     * Beat- and energy-aware creative mix selection for live DJ transitions without pitch warping:
+     * blends outgoing & incoming songs using beat-locked elemental stem bridges (kicks, drums,
+     * percussion & key-matched bass stems) alongside bass drops, delays and reverb blooms.
      */
     fun selectBeatAdaptive(
         tier: DjMixTier,
@@ -41,46 +42,47 @@ object TransitionSelector {
 
         val candidates =
             when {
-                pitchShiftSemitones != 0 && recentStyles.firstOrNull() != TransitionStyle.PITCH_BLEND -> HighBeatSequence
+                pitchShiftSemitones != 0 && recentStyles.firstOrNull() != TransitionStyle.STEM_BASS_SURGE -> HighBeatSequence
                 highBeats -> HighBeatSequence
                 else -> GroovySequence
             }
 
         val startOffset = transitionIndex.positiveIndex(candidates.size)
         val last = recentStyles.firstOrNull()
-        val confidentForTape =
+        val confidentForStems =
             tier != DjMixTier.PLAIN_CROSSFADE &&
-                (outgoing?.grid?.confidence ?: 0f) >= 0.30f &&
-                inEnergy >= 0.38f
+                ((outgoing?.grid?.confidence ?: 0f) >= 0.22f || (incoming?.grid?.confidence ?: 0f) >= 0.22f)
 
         for (step in candidates.indices) {
             val pick = candidates[(startOffset + step) % candidates.size]
             if (pick == last) continue
-            if (pick == TransitionStyle.TAPE_STOP && !confidentForTape) continue
+            if ((pick == TransitionStyle.STEM_DRUM_GROOVE || pick == TransitionStyle.STEM_BASS_SURGE) && !confidentForStems) continue
             if (pick == TransitionStyle.BASS_DROP && tier == DjMixTier.PLAIN_CROSSFADE && !highBeats) continue
             return pick
         }
-        return if (last == TransitionStyle.DELAY_BLEND) TransitionStyle.REVERB_BLOOM else TransitionStyle.DELAY_BLEND
+        return if (last == TransitionStyle.STEM_BEAT_BRIDGE) TransitionStyle.DELAY_BLEND else TransitionStyle.STEM_BEAT_BRIDGE
     }
 
     private val HighBeatSequence =
         arrayOf(
+            TransitionStyle.STEM_DRUM_GROOVE,
             TransitionStyle.BASS_DROP,
+            TransitionStyle.STEM_BEAT_BRIDGE,
             TransitionStyle.DELAY_BLEND,
-            TransitionStyle.PITCH_BLEND,
+            TransitionStyle.STEM_BASS_SURGE,
             TransitionStyle.ECHO_FREEZE,
-            TransitionStyle.TAPE_STOP,
             TransitionStyle.REVERB_BLOOM,
         )
 
     private val GroovySequence =
         arrayOf(
+            TransitionStyle.STEM_BEAT_BRIDGE,
+            TransitionStyle.STEM_BASS_SURGE,
             TransitionStyle.DELAY_BLEND,
-            TransitionStyle.PITCH_BLEND,
             TransitionStyle.REVERB_BLOOM,
+            TransitionStyle.STEM_DRUM_GROOVE,
             TransitionStyle.BASS_DROP,
             TransitionStyle.ECHO_FREEZE,
-            TransitionStyle.TAPE_STOP,
         )
 }
 

@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.RectangleShape
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
 import com.metrolist.shared.ui.components.LiquidGlassSurfaceBox
 import androidx.compose.material3.Checkbox
@@ -246,6 +247,9 @@ internal fun calculateAdaptiveLayout(
     // A rail keeps short landscape windows from losing height to a bar; tabletop keeps the bar on the flat half.
     val automaticNavigationType =
         when {
+            Settings.shared.verticalNavigation && !forceBottomNavBar && formFactor != AdaptiveFormFactor.DESKTOP ->
+                NavigationSuiteType.NavigationRail
+
             widthBreakpoint == AdaptiveWidthBreakpoint.COMPACT -> NavigationSuiteType.ShortNavigationBarCompact
             isTabletop -> NavigationSuiteType.ShortNavigationBarMedium
             else -> NavigationSuiteType.WideNavigationRailCollapsed
@@ -365,9 +369,12 @@ fun <T> AdaptiveNavigationScaffold(
                 navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded ||
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
+    val verticalTouchRail =
+        layout.formFactor != AdaptiveFormFactor.DESKTOP &&
+            navigationSuiteType == NavigationSuiteType.NavigationRail
     val floatingBar = floatingNavigation && navigationSuiteType.isNavigationBar
     val slimBar = !floatingBar && navigationSuiteType.isShortNavigationBar
-    val customNavigation = desktopRail || floatingBar || slimBar
+    val customNavigation = desktopRail || verticalTouchRail || floatingBar || slimBar
     val density = LocalDensity.current
 
     // Keep the screen under one lookahead parent when navigation preferences or window size change.
@@ -396,6 +403,15 @@ fun <T> AdaptiveNavigationScaffold(
                     isEditing = isEditing,
                     onReorderFinished = onReorderFinished,
                     onToggleVisibility = onToggleVisibility,
+                )
+            } else if (verticalTouchRail) {
+                VerticalFloatingNavigation(
+                    items = visibleItems,
+                    selectedKey = selectedKey,
+                    onSelect = onSelect,
+                    navigationVisible = navigationVisible,
+                    separateKey = floatingSeparateKey,
+                    itemModifier = itemModifier,
                 )
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
