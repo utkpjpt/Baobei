@@ -35,7 +35,7 @@ private fun appFontFamily(
     val revision = DesktopFontManager.revision
     val family by produceState(systemFamily, option, revision, systemFamily to languageTag) {
         value = systemFamily
-        if (option != FontOption.SYSTEM) {
+        if (option != FontOption.SYSTEM && option != FontOption.GEIST) {
             value =
                 withContext(Dispatchers.IO) {
                     // Compose does not pass TextStyle locales to Skia; keep the locale-matched system font as the fallback.
@@ -53,6 +53,11 @@ private fun appFontFamily(
 fun AppTypography(): Typography {
     val localeList = currentAppLocaleList()
     val sharedTypography = MetrolistTypography(localeList)
+    if (Settings.shared.appFont == FontOption.GEIST ||
+        (Settings.shared.nothingUiEnabled && Settings.shared.appFont == FontOption.SYSTEM)
+    ) {
+        return sharedTypography
+    }
     val systemFamily = sharedTypography.bodyLarge.fontFamily ?: FontFamily.Default
     val family = appFontFamily(systemFamily, localeList[0].toLanguageTag())
     return Typography(

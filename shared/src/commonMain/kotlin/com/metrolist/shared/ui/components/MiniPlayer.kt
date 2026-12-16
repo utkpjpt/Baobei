@@ -221,8 +221,9 @@ fun MiniPlayer(
                     },
                 ).padding(horizontal = if (isModern || isApple) ModernMiniPlayerHorizontalPadding else 0.dp)
                 .graphicsLayer {
+                    cameraDistance = 14f * density
                     translationX = dragOffsetX
-                }.pointerInput(canSkipNext, canSkipPrevious, layoutDirection, swipeThreshold) {
+                }.then(if (nothingUi) Modifier.matrix3dTactileTile(pressedScale = 0.985f, pressedTiltX = -2.2f) else Modifier).pointerInput(canSkipNext, canSkipPrevious, layoutDirection, swipeThreshold) {
                     detectHorizontalDragGestures(
                         onDragStart = {
                             returnAnimation?.cancel()
@@ -279,7 +280,9 @@ fun MiniPlayer(
                     .fillMaxSize()
                     .then(
                         if (nothingUi) {
-                            Modifier.nothingSolidTileReflection(shape = RoundedCornerShape(cornerRadius))
+                            Modifier
+                                .dotMatrixMeshOverlay(shape = RoundedCornerShape(cornerRadius), spacing = 7.dp, dotRadius = 0.85.dp)
+                                .nothingSolidTileReflection(shape = RoundedCornerShape(cornerRadius), includeDotMesh = false)
                         } else {
                             Modifier
                         },

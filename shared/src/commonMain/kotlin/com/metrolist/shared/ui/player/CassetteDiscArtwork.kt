@@ -36,12 +36,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.NothingRedAccent
+import com.metrolist.shared.ui.components.dotMatrixMeshOverlay
+import com.metrolist.shared.ui.components.ndot57FontFamily
+import com.metrolist.shared.ui.components.nothingSolidTileReflection
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -258,5 +266,301 @@ private fun CassetteReel(angle: Float) {
             }
         }
         drawCircle(color = Color(0xFF0B0B0D), radius = r * 0.26f, center = center)
+    }
+}
+
+/**
+ * Analog rotary dial turntable / receiver bezel with 60 precision ticks, sweeping red needle,
+ * 3D depth, dot-matrix mesh, and centered circular album artwork.
+ */
+@Composable
+fun AnalogDialArtworkFrame(
+    isPlaying: Boolean,
+    progress: Float,
+    trackTitle: String,
+    modifier: Modifier = Modifier,
+    centerArt: @Composable BoxScope.() -> Unit,
+) {
+    val clampedProgress = progress.coerceIn(0f, 1f)
+    val pulse by
+        if (isPlaying) {
+            rememberInfiniteTransition(label = "analogDialPulse").animateFloat(
+                initialValue = 0.65f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+                label = "analogPulseAlpha",
+            )
+        } else {
+            androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0.5f) }
+        }
+
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val frameBg = if (isDark) Color(0xFF131317) else Color(0xFFD6D6DF)
+    val dialBg = if (isDark) Color(0xFF0B0B0E) else Color(0xFFC8C8D2)
+    val bezelStroke = if (isDark) Color(0xFF2F3038) else Color(0xFF9C9CA8)
+    val activeMinorTick = if (isDark) Color(0xFFF2F2F5) else Color(0xFF16161B)
+    val inactiveMajorTick = if (isDark) Color(0xFF5A5A64) else Color(0xFF6B6B76)
+    val inactiveMinorTick = if (isDark) Color(0xFF32323A) else Color(0xFF9A9AA6)
+    val screwColor = if (isDark) Color(0xFF2D2D34) else Color(0xFF9696A2)
+    val artBorderColor = if (isDark) Color(0xFF34343D) else Color(0xFFA0A0AC)
+    val pillBg = if (isDark) Color(0xFF0A0A0C).copy(alpha = 0.92f) else Color(0xFFE2E2EA).copy(alpha = 0.94f)
+    val pillBorder = if (isDark) Color(0xFF2C2C34) else Color(0xFFACACC0)
+    val pillText = if (isDark) Color(0xFFEAEAEF) else Color(0xFF121216)
+
+    val frameShape = RoundedCornerShape(14.dp)
+    Box(
+        modifier =
+            modifier
+                .aspectRatio(1f)
+                .graphicsLayer {
+                    cameraDistance = 14f * density
+                }
+                .clip(frameShape)
+                .background(frameBg)
+                .dotMatrixMeshOverlay(shape = frameShape, isDark = isDark, spacing = 8.dp, dotRadius = 0.85.dp)
+                .nothingSolidTileReflection(shape = frameShape, isDark = isDark, includeDotMesh = false)
+                .padding(14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val outerR = min(size.width, size.height) * 0.47f
+            val tickInnerR = outerR * 0.86f
+            val tickMajorInnerR = outerR * 0.80f
+
+            // Outer recessed analog bezel
+            drawCircle(color = dialBg, radius = outerR, center = center)
+            drawCircle(
+                color = bezelStroke,
+                radius = outerR,
+                center = center,
+                style = Stroke(width = 2.dp.toPx()),
+            )
+
+            // 60 precision radial tick marks across 270-degree analog sweep (-225 to +45 deg)
+            val sweepTotal = 270f
+            val startDeg = 135f
+            for (i in 0..60) {
+                val frac = i / 60f
+                val deg = startDeg + frac * sweepTotal
+                val rad = deg * PI / 180.0
+                val isMajor = i % 5 == 0
+                val innerR = if (isMajor) tickMajorInnerR else tickInnerR
+                val active = frac <= clampedProgress
+                val tickColor =
+                    when {
+                        active && isMajor -> NothingRedAccent
+                        active -> activeMinorTick
+                        isMajor -> inactiveMajorTick
+                        else -> inactiveMinorTick
+                    }
+                drawLine(
+                    color = tickColor,
+                    start = Offset(center.x + (innerR * cos(rad)).toFloat(), center.y + (innerR * sin(rad)).toFloat()),
+                    end = Offset(center.x + (outerR * 0.94f * cos(rad)).toFloat(), center.y + (outerR * 0.94f * sin(rad)).toFloat()),
+                    strokeWidth = if (isMajor) 2.dp.toPx() else 1.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+
+            // Sweeping analog progress arc
+            drawArc(
+                color = NothingRedAccent.copy(alpha = 0.85f * pulse),
+                startAngle = startDeg,
+                sweepAngle = sweepTotal * clampedProgress,
+                useCenter = false,
+                topLeft = Offset(center.x - outerR * 0.72f, center.y - outerR * 0.72f),
+                size = Size(outerR * 1.44f, outerR * 1.44f),
+                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
+            )
+
+            // Analog indicator needle
+            val needleRad = (startDeg + sweepTotal * clampedProgress) * PI / 180.0
+            drawLine(
+                color = NothingRedAccent,
+                start = Offset(center.x + (outerR * 0.50f * cos(needleRad)).toFloat(), center.y + (outerR * 0.50f * sin(needleRad)).toFloat()),
+                end = Offset(center.x + (outerR * 0.90f * cos(needleRad)).toFloat(), center.y + (outerR * 0.90f * sin(needleRad)).toFloat()),
+                strokeWidth = 2.6.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+
+            // Four corner precision screw dots
+            val inset = 8.dp.toPx()
+            listOf(
+                Offset(inset, inset),
+                Offset(size.width - inset, inset),
+                Offset(inset, size.height - inset),
+                Offset(size.width - inset, size.height - inset),
+            ).forEach { pt ->
+                drawCircle(color = screwColor, radius = 3.dp.toPx(), center = pt)
+            }
+        }
+
+        // Centered circular album artwork inside analog dial
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize(0.48f)
+                    .clip(CircleShape)
+                    .border(2.dp, artBorderColor, CircleShape),
+            contentAlignment = Alignment.Center,
+            content = centerArt,
+        )
+
+        // Bottom analog readout pill
+        Row(
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 6.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(pillBg)
+                    .border(1.dp, pillBorder, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(if (isPlaying) NothingRedAccent.copy(alpha = pulse) else inactiveMajorTick),
+            )
+            Text(
+                text = "DIAL // ${(clampedProgress * 100).toInt().toString().padStart(2, '0')}% // ${trackTitle.uppercase().take(10)}",
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = ndot57FontFamily()),
+                color = pillText,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/**
+ * Art-style album cover with dual-layer Photoshop blend modes (Overlay + Softlight/Screen)
+ * and vertical/diagonal gradient stretch streaks + 3D depth + dot-matrix mesh.
+ */
+@Composable
+fun ArtBlendStretchArtworkFrame(
+    isPlaying: Boolean,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+    secondaryAccentColor: Color = accentColor,
+    artworkContent: @Composable BoxScope.() -> Unit,
+) {
+    val sway by
+        if (isPlaying) {
+            rememberInfiniteTransition(label = "artBlendSway").animateFloat(
+                initialValue = -1.8f,
+                targetValue = 1.8f,
+                animationSpec = infiniteRepeatable(tween(3600), RepeatMode.Reverse),
+                label = "artBlendTiltY",
+            )
+        } else {
+            androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+        }
+
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier =
+            modifier
+                .aspectRatio(1f)
+                .graphicsLayer {
+                    cameraDistance = 16f * density
+                    rotationY = sway
+                }
+                .clip(shape)
+                .background(
+                    Brush.verticalGradient(
+                        0f to accentColor.copy(alpha = 0.58f),
+                        0.45f to (if (isDark) Color(0xFF141418) else Color(0xFFD6D6DE)),
+                        1f to secondaryAccentColor.copy(alpha = 0.50f),
+                    ),
+                )
+                .nothingSolidTileReflection(shape = shape, isDark = isDark, includeDotMesh = false),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Isolated offscreen compositing group so BlendMode.Overlay / Softlight blend strictly against the artwork stack
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+        ) {
+            // Base stretched cover layer
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = 1.18f
+                            scaleY = 1.38f
+                            alpha = 0.45f
+                        },
+                content = artworkContent,
+            )
+
+            // Primary crisp art cover
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                content = artworkContent,
+            )
+
+            // Photoshop-style Overlay blend pass (dual cover + stretched tonal layer)
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.Offscreen
+                            blendMode = BlendMode.Overlay
+                            scaleX = 1.06f
+                            scaleY = 1.14f
+                            alpha = 0.62f
+                        },
+                content = artworkContent,
+            )
+
+            // Gradient stretch + Softlight Photoshop blend streaks
+            Canvas(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.Offscreen
+                            blendMode = BlendMode.Softlight
+                        },
+            ) {
+                drawRect(
+                    brush =
+                        Brush.verticalGradient(
+                            0.0f to accentColor.copy(alpha = 0.88f),
+                            0.25f to Color.White.copy(alpha = 0.30f),
+                            0.55f to Color.Transparent,
+                            0.80f to secondaryAccentColor.copy(alpha = 0.70f),
+                            1.0f to Color.Black.copy(alpha = 0.68f),
+                        ),
+                )
+                drawRect(
+                    brush =
+                        Brush.horizontalGradient(
+                            0.0f to Color.White.copy(alpha = 0.24f),
+                            0.32f to Color.Transparent,
+                            0.68f to secondaryAccentColor.copy(alpha = 0.42f),
+                            1.0f to Color.Black.copy(alpha = 0.45f),
+                        ),
+                )
+            }
+        }
+
+        // Top dot-matrix mesh layer on layer
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .dotMatrixMeshOverlay(shape = shape, isDark = isDark, spacing = 7.dp, dotRadius = 0.85.dp, tintAlpha = 0.85f),
+        )
     }
 }

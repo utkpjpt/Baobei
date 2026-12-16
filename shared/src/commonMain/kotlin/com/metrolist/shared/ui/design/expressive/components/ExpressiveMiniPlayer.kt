@@ -89,6 +89,9 @@ import com.metrolist.shared.settings.expressiveMiniPlayerButtons
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
 import com.metrolist.shared.ui.components.LocalLiquidGlassBackdrop
 import com.metrolist.shared.ui.components.PlayerSheetSurface
+import com.metrolist.shared.ui.components.dotMatrixMeshOverlay
+import com.metrolist.shared.ui.components.matrix3dTactileTile
+import com.metrolist.shared.ui.components.nothingSolidTileReflection
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.ui.components.WavyCircularProgressIndicator
 import com.metrolist.shared.ui.components.currentSongArtworkShape
@@ -239,7 +242,22 @@ fun ExpressiveMiniPlayer(
         elevation = 4.dp,
         border = glassBorder,
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp)) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (Settings.shared.nothingUiEnabled) {
+                        val shape = androidx.compose.foundation.shape.RoundedCornerShape(ExpressiveMiniPlayerCornerRadius)
+                        Modifier
+                            .matrix3dTactileTile(pressedScale = 0.985f, pressedTiltX = -2.2f)
+                            .dotMatrixMeshOverlay(shape = shape, spacing = 7.dp, dotRadius = 0.85.dp)
+                            .nothingSolidTileReflection(shape = shape, includeDotMesh = false)
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(start = 10.dp, end = 12.dp),
+        ) {
             val controlsMaxWidth = maxWidth * 0.5f
             Row(
                 modifier = Modifier.fillMaxWidth().height(ExpressiveMiniPlayerHeight),

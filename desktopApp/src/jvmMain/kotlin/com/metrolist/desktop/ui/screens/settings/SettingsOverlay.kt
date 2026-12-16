@@ -204,6 +204,21 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
     val fontPrimaryActions =
         listOf(
             SettingsHostAction(
+                id = FontOption.GEIST.name,
+                title = "Geist",
+                description =
+                    settingsPageSubtitle(
+                        "Default dot-matrix font style",
+                        if (Settings.shared.appFont == FontOption.GEIST) {
+                            stringResource(Res.string.app_font_active)
+                        } else {
+                            null
+                        },
+                    ),
+                enabled = downloadingFont == null,
+                onClick = { Settings.shared.appFont = FontOption.GEIST },
+            ),
+            SettingsHostAction(
                 id = FontOption.SYSTEM.name,
                 title = stringResource(Res.string.app_font_system),
                 description =

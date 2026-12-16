@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.dotMatrixGradientSheet
 import com.metrolist.shared.utils.isDesktop
 
 private fun Modifier.verticalMouseDragScroll(
@@ -58,8 +60,9 @@ fun DragScrollableColumn(
     content: LazyListScope.() -> Unit,
 ) {
     val flingBehavior = ScrollableDefaults.flingBehavior()
+    val sheetModifier = if (Settings.shared.nothingUiEnabled) Modifier.dotMatrixGradientSheet() else Modifier
     LazyColumn(
-        modifier = modifier.verticalMouseDragScroll(state, userScrollEnabled, flingBehavior),
+        modifier = modifier.then(sheetModifier).verticalMouseDragScroll(state, userScrollEnabled, flingBehavior),
         state = state,
         flingBehavior = flingBehavior,
         contentPadding = contentPadding,
@@ -82,9 +85,10 @@ fun DragScrollableGrid(
     content: LazyGridScope.() -> Unit,
 ) {
     val flingBehavior = ScrollableDefaults.flingBehavior()
+    val sheetModifier = if (Settings.shared.nothingUiEnabled) Modifier.dotMatrixGradientSheet() else Modifier
     LazyVerticalGrid(
         columns = columns,
-        modifier = modifier.verticalMouseDragScroll(state, userScrollEnabled, flingBehavior),
+        modifier = modifier.then(sheetModifier).verticalMouseDragScroll(state, userScrollEnabled, flingBehavior),
         state = state,
         flingBehavior = flingBehavior,
         contentPadding = contentPadding,

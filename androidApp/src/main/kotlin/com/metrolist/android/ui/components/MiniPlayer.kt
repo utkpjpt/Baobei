@@ -158,9 +158,12 @@ import com.metrolist.shared.ui.components.CrossfadeArtwork
 import com.metrolist.shared.ui.components.LiveBadge
 import com.metrolist.shared.ui.components.MiniPlayerActions
 import com.metrolist.shared.ui.components.PlayerSheetSurface
+import com.metrolist.shared.ui.components.dotMatrixMeshOverlay
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.components.matrix3dTactileTile
+import com.metrolist.shared.ui.components.nothingSolidTileReflection
 import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.components.sliders.collectPlaybackDisplayState
 import com.metrolist.shared.ui.components.sliders.progressAtPixel
@@ -674,8 +677,8 @@ internal fun MiniPlayerCard(
     val isLightMode = MaterialTheme.colorScheme.surface.luminance() >= 0.5f
     val targetBackgroundColor =
         when {
-            nothingUi && isLightMode -> Color(0xFFFFFFFF)
-            nothingUi -> Color(0xFF171717)
+            nothingUi && isLightMode -> Color(0xFFDDDDE4)
+            nothingUi -> Color(0xFF17171B)
             useSolidBlackMiniPlayer -> Color.Black
             isLightMode -> MaterialTheme.colorScheme.surfaceContainerHigh
             else -> MaterialTheme.colorScheme.surfaceContainer
@@ -732,9 +735,13 @@ internal fun MiniPlayerCard(
                         MiniPlayerHeight
                     },
                 ).graphicsLayer {
+                    cameraDistance = 14f * density
                     translationX = dragOffset.value.x
                     scaleX = animatedScale.value
                     scaleY = animatedScale.value
+                    if (nothingUi) {
+                        rotationX = ((1f - animatedScale.value).coerceIn(0f, 0.05f) / 0.03f) * -2.2f
+                    }
                 }.clip(RoundedCornerShape(cornerRadius))
                 .then(if (!isTv && focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .focusProperties { canFocus = !isTv }
@@ -784,7 +791,20 @@ internal fun MiniPlayerCard(
                 else -> null
             },
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (nothingUi) {
+                            Modifier
+                                .dotMatrixMeshOverlay(shape = RoundedCornerShape(cornerRadius), isDark = !isLightMode, spacing = 7.dp, dotRadius = 0.85.dp)
+                                .nothingSolidTileReflection(shape = RoundedCornerShape(cornerRadius), isDark = !isLightMode, includeDotMesh = false)
+                        } else {
+                            Modifier
+                        },
+                    ),
+        ) {
             if (useBlurMiniPlayer) {
                 BlurredArtworkBackground(
                     url = artworkUrl,

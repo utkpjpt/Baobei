@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.theme.gridCellInset
@@ -33,9 +34,19 @@ fun LibraryItemContainer(
     content: @Composable () -> Unit,
 ) {
     val shape = gridCellShape()
+    val nothingUi = Settings.shared.nothingUiEnabled
     Row(
         Modifier
             .clip(shape)
+            .then(
+                if (nothingUi) {
+                    Modifier
+                        .matrix3dTactileTile(pressedScale = 0.985f, pressedTiltX = -1.8f)
+                        .dotMatrixMeshOverlay(shape = shape, spacing = 9.dp, dotRadius = 0.75.dp, tintAlpha = 0.65f)
+                } else {
+                    Modifier
+                },
+            )
             .onSecondaryClick(onMenuClick)
             .then(modifier)
             .fillMaxWidth(),

@@ -6,28 +6,39 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.ndot_57_aligned
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.Font
 
 val NothingRedAccent = Color(0xFFEA1537)
@@ -36,7 +47,7 @@ val NothingRedAccent = Color(0xFFEA1537)
 fun ndot57FontFamily(): FontFamily = FontFamily(Font(Res.font.ndot_57_aligned))
 
 /**
- * Draws a crisp solid-tile specular reflection band and hairline border over opaque Nothing tiles.
+ * Draws a crisp solid-tile specular reflection band, layered dot-matrix mesh, and hairline border over tiles.
  */
 @Composable
 fun Modifier.nothingSolidTileReflection(
@@ -44,12 +55,14 @@ fun Modifier.nothingSolidTileReflection(
     isDark: Boolean = LiquidGlassDefaults.isDarkTheme(),
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     borderWidth: Dp = 1.dp,
-): Modifier =
-    drawWithCache {
+    includeDotMesh: Boolean = true,
+): Modifier {
+    val dotColor = MaterialTheme.colorScheme.onSurface
+    return drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val strokePx = borderWidth.toPx()
-        val reflectionAlpha = if (isDark) 0.085f else 0.55f
-        val edgeHighlightAlpha = if (isDark) 0.12f else 0.70f
+        val reflectionAlpha = if (isDark) 0.085f else 0.42f
+        val edgeHighlightAlpha = if (isDark) 0.13f else 0.58f
         val reflectionBrush =
             Brush.linearGradient(
                 0.0f to Color.White.copy(alpha = edgeHighlightAlpha),
@@ -60,31 +73,76 @@ fun Modifier.nothingSolidTileReflection(
                 start = Offset.Zero,
                 end = Offset(size.width, size.height),
             )
+        val meshWash =
+            Brush.verticalGradient(
+                0f to (if (isDark) Color(0xFF1A1B1F) else Color(0xFFD6D6DE)).copy(alpha = if (isDark) 0.22f else 0.34f),
+                0.5f to Color.Transparent,
+                1f to (if (isDark) Color(0xFF09090C) else Color(0xFFC8C8D2)).copy(alpha = if (isDark) 0.26f else 0.30f),
+            )
+        val step = 8.dp.toPx()
+        val radius = 0.8.dp.toPx()
         val stroke = Stroke(width = strokePx)
+        val clipShapePath =
+            when (outline) {
+                is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
+                is Outline.Generic -> outline.path
+                is Outline.Rectangle -> null
+            }
         onDrawWithContent {
             drawContent()
+            if (includeDotMesh && step > 0f && size.width > 0f && size.height > 0f) {
+                val drawMesh: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+                    drawRect(brush = meshWash)
+                    var y = step * 0.5f
+                    val h = size.height.coerceAtLeast(1f)
+                    val w = size.width.coerceAtLeast(1f)
+                    while (y < size.height) {
+                        val yr = (y / h).coerceIn(0f, 1f)
+                        var x = step * 0.5f
+                        while (x < size.width) {
+                            val xr = (x / w).coerceIn(0f, 1f)
+                            val dotAlpha =
+                                if (isDark) {
+                                    (0.11f - 0.055f * yr + 0.025f * (1f - xr)).coerceIn(0.03f, 0.14f)
+                                } else {
+                                    (0.16f - 0.06f * yr + 0.03f * (1f - xr)).coerceIn(0.06f, 0.20f)
+                                }
+                            drawCircle(color = dotColor.copy(alpha = dotAlpha), radius = radius, center = Offset(x, y))
+                            x += step
+                        }
+                        y += step
+                    }
+                }
+                if (clipShapePath != null) {
+                    clipPath(clipShapePath) { drawMesh() }
+                } else {
+                    clipRect { drawMesh() }
+                }
+            }
             drawOutline(outline = outline, brush = reflectionBrush)
             drawOutline(outline = outline, color = borderColor, style = stroke)
         }
     }
+}
 
 /**
  * Monochrome dot-matrix gradient backdrop: fades dot brightness smoothly from top to bottom.
+ * Light mode uses a light-grey matrix surface instead of stark white.
  */
 @Composable
 fun NothingDotMatrixCanvas(
     modifier: Modifier = Modifier,
     dotColor: Color = MaterialTheme.colorScheme.onSurface,
-    spacing: Dp = 14.dp,
+    spacing: Dp = 12.dp,
     dotRadius: Dp = 1.dp,
 ) {
     val isDark = dotColor.luminance() > 0.5f
     Canvas(modifier = modifier) {
         val wash =
             Brush.verticalGradient(
-                0f to (if (isDark) Color(0xFF141418) else Color(0xFFE6E6EC)).copy(alpha = 0.55f),
-                0.55f to Color.Transparent,
-                1f to (if (isDark) Color(0xFF0A0A0D) else Color(0xFFECECF2)).copy(alpha = 0.45f),
+                0f to (if (isDark) Color(0xFF141418) else Color(0xFFD4D4DC)).copy(alpha = if (isDark) 0.58f else 0.78f),
+                0.52f to (if (isDark) Color.Transparent else Color(0xFFE0E0E7).copy(alpha = 0.42f)),
+                1f to (if (isDark) Color(0xFF0A0A0D) else Color(0xFFC8C8D2)).copy(alpha = if (isDark) 0.48f else 0.72f),
             )
         drawRect(brush = wash)
 
@@ -94,11 +152,15 @@ fun NothingDotMatrixCanvas(
         var y = step * 0.5f
         while (y < size.height) {
             val yRatio = (y / size.height).coerceIn(0f, 1f)
-            // Matrix gradient: higher contrast dots near top and subtle diagonal fade across screen
             var x = step * 0.5f
             while (x < size.width) {
                 val xRatio = (x / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
-                val alphaFactor = (0.14f - 0.085f * yRatio + 0.03f * (1f - xRatio)).coerceIn(0.03f, 0.16f)
+                val alphaFactor =
+                    if (isDark) {
+                        (0.15f - 0.085f * yRatio + 0.03f * (1f - xRatio)).coerceIn(0.035f, 0.18f)
+                    } else {
+                        (0.22f - 0.09f * yRatio + 0.04f * (1f - xRatio)).coerceIn(0.07f, 0.25f)
+                    }
                 drawCircle(color = dotColor.copy(alpha = alphaFactor), radius = r, center = Offset(x, y))
                 x += step
             }
@@ -106,6 +168,155 @@ fun NothingDotMatrixCanvas(
         }
     }
 }
+
+/**
+ * Lightweight GPU-cached dot-matrix mesh overlay for bars, cards, buttons, and floating surfaces.
+ */
+@Composable
+fun Modifier.dotMatrixMeshOverlay(
+    shape: Shape,
+    isDark: Boolean = LiquidGlassDefaults.isDarkTheme(),
+    dotColor: Color = MaterialTheme.colorScheme.onSurface,
+    spacing: Dp = 8.dp,
+    dotRadius: Dp = 0.85.dp,
+    tintAlpha: Float = 1f,
+): Modifier =
+    drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val clipShapePath =
+            when (outline) {
+                is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
+                is Outline.Generic -> outline.path
+                is Outline.Rectangle -> null
+            }
+        val gradBrush =
+            Brush.linearGradient(
+                0f to (if (isDark) Color(0xFF1F2026) else Color(0xFFD0D0D8)).copy(alpha = 0.28f * tintAlpha),
+                0.5f to Color.Transparent,
+                1f to (if (isDark) Color(0xFF0A0A0D) else Color(0xFFC4C4CE)).copy(alpha = 0.34f * tintAlpha),
+                start = Offset.Zero,
+                end = Offset(size.width, size.height),
+            )
+        val step = spacing.toPx()
+        val r = dotRadius.toPx()
+        onDrawWithContent {
+            drawContent()
+            if (step > 0f && size.width > 0f && size.height > 0f) {
+                val drawOverlay: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+                    drawRect(brush = gradBrush)
+                    val h = size.height.coerceAtLeast(1f)
+                    val w = size.width.coerceAtLeast(1f)
+                    var y = step * 0.5f
+                    while (y < size.height) {
+                        val yr = (y / h).coerceIn(0f, 1f)
+                        var x = step * 0.5f
+                        while (x < size.width) {
+                            val xr = (x / w).coerceIn(0f, 1f)
+                            val a =
+                                if (isDark) {
+                                    (0.14f - 0.06f * yr + 0.03f * (1f - xr)).coerceIn(0.04f, 0.18f) * tintAlpha
+                                } else {
+                                    (0.19f - 0.065f * yr + 0.035f * (1f - xr)).coerceIn(0.07f, 0.23f) * tintAlpha
+                                }
+                            drawCircle(color = dotColor.copy(alpha = a), radius = r, center = Offset(x, y))
+                            x += step
+                        }
+                        y += step
+                    }
+                }
+                if (clipShapePath != null) {
+                    clipPath(clipShapePath) { drawOverlay() }
+                } else {
+                    clipRect { drawOverlay() }
+                }
+            }
+        }
+    }
+
+/**
+ * Layered gradient sheet placed behind song lists, queues, and scrollable media shelves.
+ */
+@Composable
+fun Modifier.dotMatrixGradientSheet(
+    isDark: Boolean = LiquidGlassDefaults.isDarkTheme(),
+    dotColor: Color = MaterialTheme.colorScheme.onSurface,
+    surfaceColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+): Modifier =
+    drawWithCache {
+        val sheetBrush =
+            Brush.verticalGradient(
+                0f to surfaceColor.copy(alpha = if (isDark) 0.55f else 0.72f),
+                0.28f to surfaceColor.copy(alpha = if (isDark) 0.32f else 0.52f),
+                0.75f to surfaceColor.copy(alpha = if (isDark) 0.42f else 0.58f),
+                1f to surfaceColor.copy(alpha = if (isDark) 0.65f else 0.78f),
+            )
+        val step = 10.dp.toPx()
+        val r = 0.85.dp.toPx()
+        onDrawWithContent {
+            drawRect(brush = sheetBrush)
+            if (step > 0f && size.width > 0f && size.height > 0f) {
+                val h = size.height.coerceAtLeast(1f)
+                var y = step * 0.5f
+                while (y < size.height) {
+                    val yr = (y / h).coerceIn(0f, 1f)
+                    val a =
+                        if (isDark) {
+                            (0.09f - 0.045f * yr).coerceIn(0.025f, 0.10f)
+                        } else {
+                            (0.13f - 0.05f * yr).coerceIn(0.045f, 0.14f)
+                        }
+                    var x = step * 0.5f
+                    while (x < size.width) {
+                        drawCircle(color = dotColor.copy(alpha = a), radius = r, center = Offset(x, y))
+                        x += step
+                    }
+                    y += step
+                }
+            }
+            drawContent()
+        }
+    }
+
+/**
+ * 3D perspective depth & tactile tilt layer (zero heavy blur, hardware graphicsLayer).
+ */
+fun Modifier.matrix3dTactileTile(
+    enabled: Boolean = true,
+    restingTiltX: Float = 0f,
+    restingTiltY: Float = 0f,
+    pressedTiltX: Float = -3.2f,
+    pressedScale: Float = 0.975f,
+): Modifier =
+    composed {
+        if (!enabled) return@composed this
+        val pressAnim = remember { Animatable(0f) }
+        val scope = rememberCoroutineScope()
+        pointerInput(enabled) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitFirstDown(requireUnconsumed = false)
+                    scope.launch {
+                        pressAnim.animateTo(1f, spring(stiffness = Spring.StiffnessHigh))
+                    }
+                    waitForUpOrCancellation()
+                    scope.launch {
+                        pressAnim.animateTo(
+                            0f,
+                            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                        )
+                    }
+                }
+            }
+        }.graphicsLayer {
+            val p = pressAnim.value
+            cameraDistance = 14f * density
+            rotationX = restingTiltX + (pressedTiltX * p)
+            rotationY = restingTiltY * (1f - p * 0.5f)
+            val s = 1f - (1f - pressedScale) * p
+            scaleX = s
+            scaleY = s
+        }
+    }
 
 /**
  * Shiny chrome metallic highlight sweep for Wrapped / featured cards.

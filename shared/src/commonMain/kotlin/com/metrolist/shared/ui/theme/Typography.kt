@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.resolveAppLanguageTag
 import com.metrolist.shared.state.GlobalYouTube
@@ -43,8 +44,11 @@ expect fun localeAwareSystemFontFamily(languageTag: String): FontFamily
 @Composable
 fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typography {
     val font = localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+    val useGeist =
+        Settings.shared.appFont == FontOption.GEIST ||
+            (Settings.shared.nothingUiEnabled && Settings.shared.appFont == FontOption.SYSTEM)
     val headerFont =
-        if (Settings.shared.nothingUiEnabled) {
+        if (useGeist) {
             com.metrolist.shared.ui.components.ndot57FontFamily()
         } else {
             font

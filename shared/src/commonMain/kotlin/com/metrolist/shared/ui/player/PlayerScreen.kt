@@ -2451,6 +2451,27 @@ fun PlayerScreen(
                                                                     modifier = Modifier.fillMaxWidth(),
                                                                 ) { artworkBox() }
                                                             }
+                                                            designMode == "ANALOG_DIAL" -> {
+                                                                val dialPos by viewModel.currentPosition.collectWhilePlayerActive(
+                                                                    LocalPlayerPositionActive.current,
+                                                                )
+                                                                val dialProg =
+                                                                    if (duration > 0L) (dialPos.toFloat() / duration).coerceIn(0f, 1f) else 0f
+                                                                AnalogDialArtworkFrame(
+                                                                    isPlaying = isPlaying,
+                                                                    progress = dialProg,
+                                                                    trackTitle = currentSong.title,
+                                                                    modifier = Modifier.fillMaxWidth(),
+                                                                ) { artworkBox() }
+                                                            }
+                                                            designMode == "ART_BLEND" -> {
+                                                                ArtBlendStretchArtworkFrame(
+                                                                    isPlaying = isPlaying,
+                                                                    accentColor = gradientColors.firstOrNull() ?: MaterialTheme.colorScheme.secondary,
+                                                                    secondaryAccentColor = gradientColors.getOrNull(1) ?: gradientColors.firstOrNull() ?: MaterialTheme.colorScheme.tertiary,
+                                                                    modifier = Modifier.fillMaxWidth(),
+                                                                ) { artworkBox() }
+                                                            }
                                                             else -> artworkBox()
                                                         }
                                                     }
@@ -2867,6 +2888,8 @@ fun PlayerScreen(
                                                     when (Settings.shared.archivePlayerDesign) {
                                                         "DISC" -> "DISC"
                                                         "CASSETTE" -> "TAPE"
+                                                        "ANALOG_DIAL" -> "DIAL"
+                                                        "ART_BLEND" -> "BLEND"
                                                         else -> "SQUARE"
                                                     }
                                                 androidx.compose.material3.Surface(
@@ -2875,7 +2898,9 @@ fun PlayerScreen(
                                                         Settings.shared.archivePlayerDesign =
                                                             when (Settings.shared.archivePlayerDesign) {
                                                                 "DISC" -> "CASSETTE"
-                                                                "CASSETTE" -> "DEFAULT"
+                                                                "CASSETTE" -> "ANALOG_DIAL"
+                                                                "ANALOG_DIAL" -> "ART_BLEND"
+                                                                "ART_BLEND" -> "DEFAULT"
                                                                 else -> "DISC"
                                                             }
                                                     },

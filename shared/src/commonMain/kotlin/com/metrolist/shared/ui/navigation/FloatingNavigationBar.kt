@@ -63,6 +63,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.dotMatrixMeshOverlay
+import com.metrolist.shared.ui.components.matrix3dTactileTile
+import com.metrolist.shared.ui.components.nothingSolidTileReflection
 import com.metrolist.shared.ui.components.nothingTactilePress
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
 import com.metrolist.shared.ui.components.LiquidGlassSurfaceBox
@@ -384,7 +387,14 @@ private fun <T> FloatingNavigationBar(
             modifier =
                 Modifier
                     .wrapContentWidth()
-                    .height(barHeight),
+                    .height(barHeight)
+                    .then(
+                        if (nothingUi) {
+                            Modifier.graphicsLayer { cameraDistance = 14f * density }
+                        } else {
+                            Modifier
+                        },
+                    ),
             shape = barShape,
             color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -438,6 +448,13 @@ private fun <T> FloatingNavigationBar(
                 modifier =
                     Modifier
                         .size(barHeight)
+                        .then(
+                            if (nothingUi) {
+                                Modifier.matrix3dTactileTile()
+                            } else {
+                                Modifier
+                            },
+                        )
                         .then(itemModifier(separateItem.key)),
                 shape = barShape,
                 color = Color.Transparent,
@@ -485,9 +502,24 @@ private fun <T> FloatingNavigationItem(
         modifier =
             modifier
                 .height(itemHeight)
-                .then(if (nothingUi) Modifier.nothingTactilePress() else Modifier)
+                .then(
+                    if (nothingUi) {
+                        Modifier
+                            .matrix3dTactileTile(pressedScale = 0.96f)
+                            .nothingTactilePress()
+                    } else {
+                        Modifier
+                    },
+                )
                 .clip(itemShape)
                 .background(indicator)
+                .then(
+                    if (nothingUi && selected) {
+                        Modifier.dotMatrixMeshOverlay(shape = itemShape, spacing = 6.dp, dotRadius = 0.75.dp, tintAlpha = 0.85f)
+                    } else {
+                        Modifier
+                    },
+                )
                 .focusOutline(itemShape)
                 .selectable(
                     selected = selected,

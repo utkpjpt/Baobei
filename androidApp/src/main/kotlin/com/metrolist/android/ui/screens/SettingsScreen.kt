@@ -226,18 +226,36 @@ fun SettingsScreen(
     val fontPrimaryActions =
         listOf(
             SettingsHostAction(
+                id = "geistFont",
+                title = "Geist",
+                description =
+                    if (
+                        SharedPreferences.shared.appFont == FontOption.GEIST &&
+                        SharedPreferences.shared.androidActiveFontId.let { it.isEmpty() || it == "GEIST" }
+                    ) {
+                        stringResource(Res.string.app_font_active)
+                    } else {
+                        "Default dot-matrix font style"
+                    },
+                onClick = {
+                    fontImportJob?.cancel()
+                    SharedPreferences.shared.appFont = FontOption.GEIST
+                    SharedPreferences.shared.androidActiveFontId = ""
+                },
+            ),
+            SettingsHostAction(
                 id = "resetFont",
                 title = stringResource(Res.string.app_font_reset),
                 description = stringResource(Res.string.app_font_reset_description),
                 confirmationMessage = if (hasCustomFont) stringResource(Res.string.app_font_reset_confirm) else null,
                 enabled =
-                    hasCustomFont || SharedPreferences.shared.androidActiveFontId != QuickFontManager.SYSTEM_ID ||
-                        SharedPreferences.shared.appFont != FontOption.SYSTEM,
+                    hasCustomFont || SharedPreferences.shared.androidActiveFontId.isNotEmpty() ||
+                        SharedPreferences.shared.appFont != FontOption.GEIST,
                 onClick = {
                     fontImportJob?.cancel()
                     val previousFile = SharedPreferences.shared.androidCustomFontFile
-                    SharedPreferences.shared.appFont = FontOption.SYSTEM
-                    SharedPreferences.shared.androidActiveFontId = QuickFontManager.SYSTEM_ID
+                    SharedPreferences.shared.appFont = FontOption.GEIST
+                    SharedPreferences.shared.androidActiveFontId = ""
                     SharedPreferences.shared.androidCustomFontFile = ""
                     SharedPreferences.shared.androidCustomFontName = ""
                     scope.launch(start = CoroutineStart.UNDISPATCHED) {

@@ -272,15 +272,25 @@ fun SongListItem(
     val artworkShape = animatedCurrentSongArtworkShape(isCurrent, gridCellShape())
     val artworkRotation by rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
     val numberedArtwork = index != null && !showThumbnail && leadingContent == null
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val rowShape = if (isCurrent && !nothingUi) CircleShape else if (nothingUi) RoundedCornerShape(8.dp) else gridCellShape()
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .alpha(if (enabled) 1f else 0.38f)
-                .clip(if (isCurrent) CircleShape else gridCellShape())
+                .then(if (nothingUi) Modifier.matrix3dTactileTile(pressedScale = 0.985f, pressedTiltX = -1.8f) else Modifier)
+                .clip(rowShape)
                 .background(colors.container)
-                .focusOutline(if (isCurrent) CircleShape else gridCellShape())
+                .then(
+                    if (nothingUi) {
+                        Modifier.dotMatrixMeshOverlay(shape = rowShape, spacing = 9.dp, dotRadius = 0.75.dp, tintAlpha = 0.55f)
+                    } else {
+                        Modifier
+                    },
+                )
+                .focusOutline(rowShape)
                 .currentSongSemantics(isCurrent, isPlaying)
                 .combinedClickable(
                     onClick = {
@@ -1077,11 +1087,27 @@ fun GridCard(
     isPlaying: Boolean = false,
 ) {
     val isArtist = artistId != null
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val artShape = artistId?.let { artistArtworkShape(it) } ?: RoundedCornerShape(if (nothingUi) 8.dp else uiEnhanced(ThumbnailCornerRadius, 12.dp))
     Column(
-        Modifier.fillMaxWidth(),
+        Modifier
+            .fillMaxWidth()
+            .then(if (nothingUi) Modifier.matrix3dTactileTile(pressedScale = 0.975f, pressedTiltX = -2.2f) else Modifier),
         horizontalAlignment = if (isArtist) Alignment.CenterHorizontally else Alignment.Start,
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .then(
+                    if (nothingUi) {
+                        Modifier.dotMatrixMeshOverlay(shape = artShape, spacing = 8.dp, dotRadius = 0.8.dp, tintAlpha = 0.75f)
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
             Artwork(
                 thumbnail,
                 icon,
@@ -1089,8 +1115,8 @@ fun GridCard(
                 cover = cover,
                 localArtwork = localArtwork,
                 iconSize = 56.dp,
-                cornerRadius = uiEnhanced(ThumbnailCornerRadius, 12.dp),
-                shape = artistId?.let { artistArtworkShape(it) } ?: RoundedCornerShape(uiEnhanced(ThumbnailCornerRadius, 12.dp)),
+                cornerRadius = if (nothingUi) 8.dp else uiEnhanced(ThumbnailCornerRadius, 12.dp),
+                shape = artShape,
                 iconModifier = iconModifier,
                 overlay = artworkOverlay,
                 isPlaylistArtwork = isPlaylistArtwork,

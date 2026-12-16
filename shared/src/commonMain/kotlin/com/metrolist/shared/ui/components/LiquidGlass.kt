@@ -208,7 +208,8 @@ fun LiquidGlassSurfaceBox(
                     Modifier
                         .matchParentSize()
                         .background(tintColor, shape)
-                        .nothingSolidTileReflection(shape = shape, isDark = isDark),
+                        .dotMatrixMeshOverlay(shape = shape, isDark = isDark, spacing = 8.dp, dotRadius = 0.85.dp)
+                        .nothingSolidTileReflection(shape = shape, isDark = isDark, includeDotMesh = false),
             )
         } else if (backdrop != null && blurStrength > 0.5f) {
             val baseStyle = LiquidTubeGlassPresets.chromeGlass(isDark)

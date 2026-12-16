@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
 
 @Composable
 fun GroupedListItem(
@@ -20,8 +21,9 @@ fun GroupedListItem(
     isCurrent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val topRadius = if (index == 0) 16.dp else 4.dp
-    val bottomRadius = if (index == count - 1) 16.dp else 4.dp
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val topRadius = if (index == 0) if (nothingUi) 10.dp else 16.dp else 4.dp
+    val bottomRadius = if (index == count - 1) if (nothingUi) 10.dp else 16.dp else 4.dp
 
     val colors =
         animateCurrentSongColors(
@@ -29,20 +31,33 @@ fun GroupedListItem(
             container = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         )
 
+    val itemShape =
+        if (isCurrent) {
+            if (nothingUi) RoundedCornerShape(8.dp) else CircleShape
+        } else {
+            RoundedCornerShape(
+                topStart = topRadius,
+                topEnd = topRadius,
+                bottomStart = bottomRadius,
+                bottomEnd = bottomRadius,
+            )
+        }
+
     Box(modifier.padding(bottom = if (index < count - 1) 3.dp else 0.dp)) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape =
-                if (isCurrent) {
-                    CircleShape
-                } else {
-                    RoundedCornerShape(
-                        topStart = topRadius,
-                        topEnd = topRadius,
-                        bottomStart = bottomRadius,
-                        bottomEnd = bottomRadius,
-                    )
-                },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (nothingUi) {
+                            Modifier
+                                .matrix3dTactileTile(pressedScale = 0.985f, pressedTiltX = -1.8f)
+                                .nothingSolidTileReflection(shape = itemShape)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            shape = itemShape,
             color = colors.container,
             content = content,
         )
