@@ -23,6 +23,7 @@ import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.resolveThemeSeedColor
 import com.metrolist.shared.ui.theme.shouldUseSystemDynamicColors
 import com.metrolist.shared.ui.theme.themeColorScheme
+import com.metrolist.shared.ui.theme.withNothingMonochromePalette
 
 internal data class WidgetColorSchemes(
     val light: ColorScheme,
@@ -108,7 +109,11 @@ internal fun resolveWidgetColorSchemes(
         val pureBlack =
             isDark &&
                 (config.themeMode == ThemeMode.PURE_BLACK || (config.themeMode == ThemeMode.AUTO && config.autoPureBlack))
-        return if (pureBlack) base.pureBlack() else base
+        return when {
+            Settings.shared.nothingUiEnabled -> base.withNothingMonochromePalette(isDark)
+            pureBlack -> base.pureBlack()
+            else -> base
+        }
     }
 
     return when (config.themeMode) {

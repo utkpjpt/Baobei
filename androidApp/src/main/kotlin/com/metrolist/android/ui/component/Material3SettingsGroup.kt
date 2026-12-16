@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -57,7 +58,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.update_available_title
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.components.liquidGlassOverlay
+import com.metrolist.shared.ui.components.nothingSolidTileReflection
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.settings.settingsRowContainerColor
@@ -127,8 +131,12 @@ private fun Material3SettingsItemRow(
         if (isFocused) bringIntoViewRequester.bringIntoView()
     }
 
+    val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val acrylicEnabled = !nothingUi && Settings.shared.acrylicDesignEnabled
+    val baseColor = MaterialTheme.colorScheme.settingsRowContainerColor(isPressed)
     val backgroundColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.settingsRowContainerColor(isPressed),
+        targetValue = if (acrylicEnabled) baseColor.copy(alpha = if (isDarkSurface) 0.72f else 0.86f) else baseColor,
         label = "backgroundColor",
     )
     val badgeDescription = item.badgeDescription ?: stringResource(Res.string.update_available_title)
@@ -141,7 +149,19 @@ private fun Material3SettingsItemRow(
                 .padding(horizontal = horizontalPadding)
                 .clip(shape)
                 .background(color = backgroundColor)
-                .focusOutline(shape)
+                .then(
+                    when {
+                        nothingUi -> Modifier.nothingSolidTileReflection(shape = shape, isDark = isDarkSurface)
+                        acrylicEnabled ->
+                            Modifier.liquidGlassOverlay(
+                                shape = shape,
+                                isDark = isDarkSurface,
+                                sheenIntensity = 0.65f,
+                                enableBackdropBlur = false,
+                            )
+                        else -> Modifier
+                    },
+                ).focusOutline(shape)
                 .then(
                     if (item.checked != null) {
                         Modifier.toggleable(

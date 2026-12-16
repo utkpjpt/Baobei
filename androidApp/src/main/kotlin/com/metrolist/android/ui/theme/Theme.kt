@@ -48,6 +48,7 @@ import com.metrolist.shared.ui.theme.orIfIllegible
 import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.shouldUseSystemDynamicColors
 import com.metrolist.shared.ui.theme.themeColorScheme
+import com.metrolist.shared.ui.theme.withNothingMonochromePalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -127,10 +128,10 @@ fun MetrolistTheme(
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
+            when {
+                Settings.shared.nothingUiEnabled -> baseColorScheme.withNothingMonochromePalette(darkTheme)
+                darkTheme && pureBlack -> baseColorScheme.pureBlack()
+                else -> baseColorScheme
             }
         }
 

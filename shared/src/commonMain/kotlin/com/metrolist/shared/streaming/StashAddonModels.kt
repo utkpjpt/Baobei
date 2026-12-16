@@ -60,7 +60,7 @@ object AddonRegistry {
     const val SOURCE_JIOSAAVN = "jiosaavn"
     const val SOURCE_YOUTUBE = "youtube"
 
-    val defaultPriorityOrder: List<String> = listOf(SOURCE_TIDAL, SOURCE_JIOSAAVN, SOURCE_YOUTUBE)
+    val defaultPriorityOrder: List<String> = listOf(SOURCE_JIOSAAVN, SOURCE_YOUTUBE)
 
     private val json =
         Json {

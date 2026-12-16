@@ -86,9 +86,20 @@ class HomeContentFilter(
 
     fun <T : YTItem> filterItems(items: List<T>): List<T> = items.filterNot(::hides)
 
+    private fun isClutterHomeSection(title: String?): Boolean {
+        if (!Settings.shared.nothingUiEnabled || title.isNullOrBlank()) return false
+        val lower = title.lowercase()
+        return ("cover" in lower && "remix" in lower) ||
+            "heard in shorts" in lower ||
+            lower == "shorts" ||
+            "song mixes" in lower ||
+            "mixes for you" in lower
+    }
+
     fun filterSections(sections: List<HomeSection>): List<HomeSection> =
         sections.mapNotNull { section ->
-            if (section.browseId in artistIds || section.headerBrowseId in artistIds ||
+            if (isClutterHomeSection(section.title) ||
+                section.browseId in artistIds || section.headerBrowseId in artistIds ||
                 hidesPodcast(section.browseId) || hidesPodcast(section.headerBrowseId)
             ) {
                 return@mapNotNull null

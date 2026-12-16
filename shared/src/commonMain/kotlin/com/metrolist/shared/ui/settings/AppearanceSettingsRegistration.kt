@@ -177,22 +177,24 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 description = stringResource(Res.string.settings_palette_style_summary),
                 enabled = !matugenActive,
             ) { settings.themePaletteStyle = ThemePaletteStyle.valueOf(it) }
-            inlineSlider(
-                id = "liquidGlassBlur",
-                title = stringResource(Res.string.liquid_glass_blur),
-                valueLabel = settings.liquidGlassBlur.roundToInt().toString(),
-                value = settings.liquidGlassBlur.coerceIn(0f, 80f),
-                defaultValue = settings.defaultValue(settings::liquidGlassBlur),
-                range = 0f..80f,
-                steps = 79,
-                description = stringResource(Res.string.liquid_glass_blur_desc),
-            ) { settings.liquidGlassBlur = it.roundToInt().toFloat() }
             switch(
                 id = "force120Hz",
-                title = stringResource(Res.string.force_120hz),
-                description = stringResource(Res.string.force_120hz_desc),
+                title = "144 Hz",
+                description = "Max display refresh rate",
                 checked = settings.force120Hz,
             ) { settings.force120Hz = it }
+            switch(
+                id = "nothingUiEnabled",
+                title = "Monochrome",
+                description = "Squarish tiles, dots, reflection",
+                checked = settings.nothingUiEnabled,
+            ) {
+                settings.nothingUiEnabled = it
+                if (it) {
+                    settings.acrylicDesignEnabled = false
+                    settings.liquidGlassBlur = 0f
+                }
+            }
             if (SettingsPageId.FONTS in host.availablePages) {
                 navigation(
                     id = "fonts",
@@ -385,6 +387,45 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         description = stringResource(Res.string.appearance_player_style_description),
                     )
                 }
+                val archiveDesignChoices =
+                    listOf(
+                        SettingsChoice("DEFAULT", "Monochrome Square"),
+                        SettingsChoice("DISC", "Spinning Disc"),
+                        SettingsChoice("CASSETTE", "Vintage Cassette"),
+                        SettingsChoice("ARCHIVE_V4", "Archive V4"),
+                        SettingsChoice("ARCHIVE_V7", "Archive V7"),
+                        SettingsChoice("ARCHIVE_V9", "Archive V9"),
+                    )
+                choice(
+                    id = "archivePlayerDesign",
+                    title = stringResource(Res.string.archive_player_design),
+                    valueLabel = (archiveDesignChoices.firstOrNull { it.id == settings.archivePlayerDesign } ?: archiveDesignChoices.first()).label,
+                    choices = archiveDesignChoices,
+                    selectedChoiceId = settings.archivePlayerDesign,
+                ) { settings.archivePlayerDesign = it }
+                val archiveSliderChoices =
+                    listOf(
+                        SettingsChoice("STANDARD", "Standard"),
+                        SettingsChoice("WAVY", "Wavy"),
+                        SettingsChoice("THICK", "Thick"),
+                        SettingsChoice("CIRCULAR", "Circular"),
+                        SettingsChoice("SIMPLE", "Simple"),
+                    )
+                choice(
+                    id = "archiveSliderStyle",
+                    title = stringResource(Res.string.archive_slider_style),
+                    valueLabel = (archiveSliderChoices.firstOrNull { it.id == settings.archiveSliderStyle } ?: archiveSliderChoices.first()).label,
+                    choices = archiveSliderChoices,
+                    selectedChoiceId = settings.archiveSliderStyle,
+                ) {
+                    settings.archiveSliderStyle = it
+                    settings.sliderStyle =
+                        when (it) {
+                            "WAVY" -> SliderStyle.WAVY
+                            "THICK" -> SliderStyle.SLIM
+                            else -> SliderStyle.DEFAULT
+                        }
+                }
                 if (SettingsPageId.PLAYER_ARTWORK in host.availablePages) {
                     navigation(
                         id = "playerArtwork",
@@ -551,6 +592,45 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         destination = SettingsPageId.PLAYER_STYLE,
                         description = stringResource(Res.string.appearance_player_style_description),
                     )
+                }
+                val archiveDesignChoices =
+                    listOf(
+                        SettingsChoice("DEFAULT", "Monochrome Square"),
+                        SettingsChoice("DISC", "Spinning Disc"),
+                        SettingsChoice("CASSETTE", "Vintage Cassette"),
+                        SettingsChoice("ARCHIVE_V4", "Archive V4"),
+                        SettingsChoice("ARCHIVE_V7", "Archive V7"),
+                        SettingsChoice("ARCHIVE_V9", "Archive V9"),
+                    )
+                choice(
+                    id = "archivePlayerDesign",
+                    title = stringResource(Res.string.archive_player_design),
+                    valueLabel = (archiveDesignChoices.firstOrNull { it.id == settings.archivePlayerDesign } ?: archiveDesignChoices.first()).label,
+                    choices = archiveDesignChoices,
+                    selectedChoiceId = settings.archivePlayerDesign,
+                ) { settings.archivePlayerDesign = it }
+                val archiveSliderChoices =
+                    listOf(
+                        SettingsChoice("STANDARD", "Standard"),
+                        SettingsChoice("WAVY", "Wavy"),
+                        SettingsChoice("THICK", "Thick"),
+                        SettingsChoice("CIRCULAR", "Circular"),
+                        SettingsChoice("SIMPLE", "Simple"),
+                    )
+                choice(
+                    id = "archiveSliderStyle",
+                    title = stringResource(Res.string.archive_slider_style),
+                    valueLabel = (archiveSliderChoices.firstOrNull { it.id == settings.archiveSliderStyle } ?: archiveSliderChoices.first()).label,
+                    choices = archiveSliderChoices,
+                    selectedChoiceId = settings.archiveSliderStyle,
+                ) {
+                    settings.archiveSliderStyle = it
+                    settings.sliderStyle =
+                        when (it) {
+                            "WAVY" -> SliderStyle.WAVY
+                            "THICK" -> SliderStyle.SLIM
+                            else -> SliderStyle.DEFAULT
+                        }
                 }
                 if (SettingsPageId.PLAYER_ARTWORK in host.availablePages) {
                     navigation(

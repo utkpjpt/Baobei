@@ -1223,11 +1223,23 @@ fun Artwork(
                 contentAlignment = Alignment.Center,
             ) {
                 if (cover != null) {
+                    val monoSat = com.metrolist.shared.ui.components.images.LocalArtworkSaturation.current
+                    val monoFilter =
+                        remember(monoSat) {
+                            if (monoSat < 0.99f) {
+                                androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+                                    androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(monoSat) },
+                                )
+                            } else {
+                                null
+                            }
+                        }
                     Image(
                         painterResource(cover),
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
+                        colorFilter = monoFilter,
                     )
                 } else if (localArtwork != null) {
                     LocalPlaylistArtwork(localArtwork, Modifier.fillMaxSize(), fallbackUrl = thumbnail)

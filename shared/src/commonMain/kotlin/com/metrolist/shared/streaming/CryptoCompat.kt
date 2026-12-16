@@ -26,4 +26,13 @@ expect object CryptoCompat {
         key: ByteArray,
         data: ByteArray,
     ): ByteArray
+
+    /**
+     * Computes HMAC-SHA256 over [data] using [key].
+     * Used for Stash BitChord lossless relay request signing.
+     */
+    fun hmacSha256(
+        key: ByteArray,
+        data: ByteArray,
+    ): ByteArray
 }

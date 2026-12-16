@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,14 +21,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.uiEnhanced
@@ -47,9 +51,11 @@ internal fun mediumCollectionArtworkSize(
         contentHeight.coerceAtLeast(0.dp) * 0.4f,
     )
 
-fun collectionCoverShape(): RoundedCornerShape = RoundedCornerShape(uiEnhanced(8.dp, 28.dp))
+fun collectionCoverShape(): RoundedCornerShape =
+    RoundedCornerShape(if (Settings.shared.nothingUiEnabled) 8.dp else uiEnhanced(8.dp, 28.dp))
 
-fun collectionInfoCardShape(): RoundedCornerShape = RoundedCornerShape(uiEnhanced(8.dp, 20.dp))
+fun collectionInfoCardShape(): RoundedCornerShape =
+    RoundedCornerShape(if (Settings.shared.nothingUiEnabled) 8.dp else uiEnhanced(8.dp, 20.dp))
 
 @Composable
 internal fun CollectionHeader(
@@ -61,6 +67,7 @@ internal fun CollectionHeader(
     actions: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val nothingUi = Settings.shared.nothingUiEnabled
     val headerModifier =
         when {
             isWide -> Modifier.fillMaxWidth()
@@ -74,11 +81,14 @@ internal fun CollectionHeader(
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                artwork(Modifier.size(mediumArtworkSize), uiEnhanced(8.dp, 16.dp))
+                artwork(Modifier.size(mediumArtworkSize), if (nothingUi) 8.dp else uiEnhanced(8.dp, 16.dp))
                 CollectionInfoCard(Modifier.weight(1f), content)
             }
         } else {
-            artwork(Modifier.fillMaxWidth().aspectRatio(1f), uiEnhanced(8.dp, if (isWide) 20.dp else 28.dp))
+            artwork(
+                Modifier.fillMaxWidth().aspectRatio(1f),
+                if (nothingUi) 8.dp else uiEnhanced(8.dp, if (isWide) 20.dp else 28.dp),
+            )
             Spacer(Modifier.height(16.dp))
             CollectionInfoCard(content = content)
         }
@@ -94,12 +104,49 @@ fun CollectionInfoCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = collectionInfoCardShape(),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Column(modifier = Modifier.padding(16.dp), content = content)
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val cardShape = collectionInfoCardShape()
+    if (nothingUi) {
+        Box(
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .nothingStaggerAppear(0)
+                    .clip(cardShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.96f))
+                    .nothingSolidTileReflection(shape = cardShape),
+        ) {
+            NothingDotMatrixCanvas(modifier = Modifier.matchParentSize())
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(NothingRedAccent),
+                    )
+                    Text(
+                        text = "COLLECTION",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                content()
+            }
+        }
+    } else {
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(modifier = Modifier.padding(16.dp), content = content)
+        }
     }
 }
 

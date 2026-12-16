@@ -15,8 +15,11 @@ import com.metrolist.shared.youtube.playback.DefaultStreamResolver
 import com.metrolist.shared.youtube.playback.PlaybackNetworkState
 import com.metrolist.shared.youtube.playback.PlaybackResource
 import com.metrolist.shared.youtube.playback.StreamResolver
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
@@ -90,6 +93,7 @@ class MultiSourceStreamResolver(
         refresh: Boolean,
         excludedProfiles: Set<String>,
     ): PlaybackResource {
+        val forceFlacOnly = Settings.shared.forceFlacOnly
         val eligibleForExternal =
             sourceSong != null &&
                 !sourceSong.isPodcast &&
@@ -99,7 +103,7 @@ class MultiSourceStreamResolver(
                 hints.isUploaded != true &&
                 hints.isLocal != true &&
                 hints.playbackClientOverrideId == null &&
-                audioQuality.name != "LOW"
+                (forceFlacOnly || audioQuality.name != "LOW")
 
         if (eligibleForExternal) {
             val failed =
@@ -107,52 +111,116 @@ class MultiSourceStreamResolver(
                     failedProfilesByVideo[videoId]?.toSet().orEmpty()
                 } + excludedProfiles
 
-            val preferLossless = Settings.shared.flacLosslessStreaming
-            val preferHighBitrate = audioQuality.name == "AUTO" || audioQuality.name == "HIGH" || audioQuality.name == "VERY_HIGH"
+            val preferLossless = forceFlacOnly || Settings.shared.flacLosslessStreaming
+            val preferHighBitrate = forceFlacOnly || audioQuality.name == "AUTO" || audioQuality.name == "HIGH" || audioQuality.name == "VERY_HIGH"
+            val stashOnly = Settings.shared.stashStreamingOnly
 
-            // Custom or default Play Order:
-            // Auto default = 1. Tidal/FLAC (and lossless add-ons) -> 2. JioSaavn -> 3. YouTube Music
+            // Stash StreamSourceRegistry priority + parallel hedging:
+            // Launch JioSaavn in parallel with lossless rungs so fallback is instantaneous.
             val playOrder = AddonRegistry.loadPlayOrder()
-            for (source in playOrder) {
-                when (source) {
-                    AddonRegistry.SOURCE_TIDAL -> {
-                        if (Settings.shared.tidalStreamingEnabled && preferLossless) {
-                            val resolved =
-                                TidalStreamClient.resolve(
-                                    song = sourceSong,
-                                    preferLossless = true,
-                                )
-                            if (resolved != null && resolved.profileId !in failed) {
-                                return resolved.toPlaybackResource(videoId)
-                            }
-                        }
-                        // Also try any enabled non-Tidal Stash add-ons before moving down to JioSaavn
-                        for (addon in AddonRegistry.loadAddons()) {
-                            if (!addon.enabled) continue
-                            val resolved = StashAddonClient.resolve(addon, sourceSong, preferLossless = preferLossless)
-                            if (resolved != null && resolved.profileId !in failed) {
-                                return resolved.toPlaybackResource(videoId)
-                            }
-                        }
-                    }
+            val addons = AddonRegistry.loadAddons().filter { it.enabled }
 
-                    AddonRegistry.SOURCE_JIOSAAVN -> {
-                        if (Settings.shared.jioSaavnStreamingEnabled) {
-                            val resolved =
-                                JioSaavnClient.resolve(
-                                    song = sourceSong,
-                                    preferHighBitrate = preferHighBitrate,
-                                )
-                            if (resolved != null && resolved.profileId !in failed) {
-                                return resolved.toPlaybackResource(videoId)
+            val resolved =
+                coroutineScope {
+                    val hedgeJio =
+                        !forceFlacOnly &&
+                            Settings.shared.jioSaavnStreamingEnabled &&
+                            AddonRegistry.SOURCE_JIOSAAVN in playOrder
+                    val jioDeferred =
+                        if (hedgeJio) {
+                            async {
+                                withTimeoutOrNull(7_000L) {
+                                    runCatching {
+                                        JioSaavnClient.resolve(
+                                            song = sourceSong,
+                                            preferHighBitrate = preferHighBitrate,
+                                        )
+                                    }.getOrNull()
+                                }
+                            }
+                        } else {
+                            null
+                        }
+
+                    var winner: ResolvedExternalStream? = null
+                    for (source in playOrder) {
+                        when (source) {
+                            AddonRegistry.SOURCE_TIDAL -> {
+                                if ((Settings.shared.tidalStreamingEnabled || forceFlacOnly) && preferLossless) {
+                                    val tidalFlac =
+                                        TidalStreamClient.resolve(
+                                            song = sourceSong,
+                                            preferLossless = true,
+                                        )
+                                    if (tidalFlac != null && tidalFlac.profileId !in failed && (!forceFlacOnly || tidalFlac.isLossless)) {
+                                        winner = tidalFlac
+                                        break
+                                    }
+                                }
+                                for (addon in addons) {
+                                    if (forceFlacOnly && !addon.supportsLossless) continue
+                                    val addonLossless = StashAddonClient.resolve(addon, sourceSong, preferLossless = preferLossless)
+                                    if (addonLossless != null && addonLossless.profileId !in failed && (!forceFlacOnly || addonLossless.isLossless)) {
+                                        winner = addonLossless
+                                        break
+                                    }
+                                }
+                                if (winner != null) break
+
+                                // Stash Rung: Tidal AAC 320 kbps fallback + lossy Add-ons before JioSaavn
+                                if (!forceFlacOnly && Settings.shared.tidalStreamingEnabled) {
+                                    val tidalAac =
+                                        TidalStreamClient.resolve(
+                                            song = sourceSong,
+                                            preferLossless = false,
+                                        )
+                                    if (tidalAac != null && tidalAac.profileId !in failed) {
+                                        winner = tidalAac
+                                        break
+                                    }
+                                }
+                                if (!forceFlacOnly) {
+                                    for (addon in addons) {
+                                        val addonLossy = StashAddonClient.resolve(addon, sourceSong, preferLossless = false)
+                                        if (addonLossy != null && addonLossy.profileId !in failed) {
+                                            winner = addonLossy
+                                            break
+                                        }
+                                    }
+                                    if (winner != null) break
+                                }
+                            }
+
+                            AddonRegistry.SOURCE_JIOSAAVN -> {
+                                if (!forceFlacOnly && Settings.shared.jioSaavnStreamingEnabled) {
+                                    val jio = jioDeferred?.await()
+                                    if (jio != null && jio.profileId !in failed) {
+                                        winner = jio
+                                        break
+                                    }
+                                }
+                            }
+
+                            AddonRegistry.SOURCE_YOUTUBE -> {
+                                if (!forceFlacOnly && !stashOnly) {
+                                    jioDeferred?.cancel()
+                                    return@coroutineScope null
+                                }
                             }
                         }
                     }
-
-                    AddonRegistry.SOURCE_YOUTUBE -> {
-                        return resolveFromDelegate(videoId, hints, audioQuality, sourceSong, refresh, excludedProfiles)
-                    }
+                    jioDeferred?.cancel()
+                    winner
                 }
+
+            if (resolved != null) {
+                return resolved.toPlaybackResource(videoId)
+            }
+            if (forceFlacOnly) {
+                throw IllegalStateException("No lossless FLAC stream available for ${sourceSong.title} (Force FLAC Only enabled)")
+            }
+            if (stashOnly) {
+                throw IllegalStateException("No Stash stream available for ${sourceSong.title}")
             }
         }
 

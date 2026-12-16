@@ -80,6 +80,10 @@ import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.SearchFilter
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.LiquidGlassDefaults
+import com.metrolist.shared.ui.components.liquidGlassOverlay
+import com.metrolist.shared.ui.components.nothingSolidTileReflection
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -275,12 +279,21 @@ fun SearchBar(
         val isWide = maxWidth > 480.dp
 
         if (!isWide && !isTv) {
+            val nothingUi = Settings.shared.nothingUiEnabled
+            val useGlassSearch = !nothingUi && Settings.shared.acrylicDesignEnabled
+            val searchShape = if (nothingUi) RoundedCornerShape(8.dp) else SearchBarDefaults.inputFieldShape
+            val searchContainerColor =
+                when {
+                    nothingUi -> MaterialTheme.colorScheme.surfaceContainer
+                    useGlassSearch -> LiquidGlassDefaults.barContainerColor()
+                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                }
             val searchBarColors =
                 SearchBarDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = searchContainerColor,
                 )
             Surface(
-                shape = SearchBarDefaults.inputFieldShape,
+                shape = searchShape,
                 content = {
                     SearchBarDefaults.InputField(
                         textFieldState = textFieldState,
@@ -330,10 +343,19 @@ fun SearchBar(
                         colors = searchBarColors.inputFieldColors,
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            when {
+                                nothingUi -> Modifier.nothingSolidTileReflection(shape = searchShape)
+                                useGlassSearch -> Modifier.liquidGlassOverlay(shape = searchShape)
+                                else -> Modifier
+                            },
+                        ),
                 color = searchBarColors.containerColor,
                 tonalElevation = 0.dp,
-                shadowElevation = 0.dp,
+                shadowElevation = if (useGlassSearch) 4.dp else 0.dp,
             )
         } else {
             val barHeight = if (isTv) 48.dp else 40.dp

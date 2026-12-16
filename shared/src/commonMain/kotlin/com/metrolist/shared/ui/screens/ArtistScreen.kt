@@ -173,7 +173,11 @@ import com.metrolist.shared.ui.components.ListItemTitle
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SectionTitle
+import com.metrolist.shared.ui.components.NothingDotMatrixCanvas
+import com.metrolist.shared.ui.components.NothingRedAccent
 import com.metrolist.shared.ui.components.SubscribeConfetti
+import com.metrolist.shared.ui.components.nothingGlideAppear
+import com.metrolist.shared.ui.components.nothingSolidTileReflection
 import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
@@ -879,25 +883,69 @@ private fun ArtistHeader(
     ) {
         // Leaves the pinned picture behind the list visible until the content scrolls over it.
         Spacer(Modifier.fillMaxWidth().height(imageHeight))
-        Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
-            ArtistHeaderDetails(
-                artist = artist,
-                isPlaceholder = isPlaceholder,
-                isWide = isWide,
-                isMedium = isMedium,
-                actionSize = actionSize,
-                isSubscribed = isSubscribed,
-                subscribeSuccessCount = subscribeSuccessCount,
-                showSubscribe = showSubscribe,
-                onPlayAllClick = onPlayAllClick,
-                onShuffleClick = onShuffleClick,
-                onMixClick = onMixClick,
-                onSubscribeClick = onSubscribeClick,
-                onUnblockClick = onUnblockClick,
-                onMenuClick = onMenuClick.takeUnless { actionSize == ArtistActionSize.Compact },
-                onTitleBottom = onTitleBottom,
-                modifier = Modifier.padding(horizontal = if (isWide) 32.dp else 20.dp, vertical = if (isWide) 24.dp else 16.dp),
-            )
+        val nothingUi = Settings.shared.nothingUiEnabled
+        val cardShape = RoundedCornerShape(10.dp)
+        Box(
+            modifier =
+                Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (nothingUi) 16.dp else 0.dp)
+                    .then(
+                        if (nothingUi) {
+                            Modifier
+                                .nothingGlideAppear(0)
+                                .clip(cardShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f))
+                                .nothingSolidTileReflection(shape = cardShape)
+                        } else {
+                            Modifier
+                        },
+                    ),
+        ) {
+            if (nothingUi) {
+                NothingDotMatrixCanvas(modifier = Modifier.matchParentSize())
+            }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (nothingUi) {
+                    Row(
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(NothingRedAccent),
+                        )
+                        Text(
+                            text = "ARTIST",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                ArtistHeaderDetails(
+                    artist = artist,
+                    isPlaceholder = isPlaceholder,
+                    isWide = isWide,
+                    isMedium = isMedium,
+                    actionSize = actionSize,
+                    isSubscribed = isSubscribed,
+                    subscribeSuccessCount = subscribeSuccessCount,
+                    showSubscribe = showSubscribe,
+                    onPlayAllClick = onPlayAllClick,
+                    onShuffleClick = onShuffleClick,
+                    onMixClick = onMixClick,
+                    onSubscribeClick = onSubscribeClick,
+                    onUnblockClick = onUnblockClick,
+                    onMenuClick = onMenuClick.takeUnless { actionSize == ArtistActionSize.Compact },
+                    onTitleBottom = onTitleBottom,
+                    modifier = Modifier.padding(horizontal = if (isWide) 32.dp else 20.dp, vertical = if (isWide) 24.dp else 16.dp),
+                )
+            }
         }
         if (!isPlaceholder && !description.isNullOrBlank()) {
             ArtistAbout(

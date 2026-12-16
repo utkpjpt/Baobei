@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -135,12 +136,16 @@ import com.metrolist.shared.ui.components.ExpandableSearchBar
 import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.GridCard
 import com.metrolist.shared.ui.components.ListCard
+import com.metrolist.shared.ui.components.NothingRedAccent
 import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.albumPlayOverlay
+import com.metrolist.shared.ui.components.images.LocalArtworkSaturation
 import com.metrolist.shared.ui.components.libraryArtwork
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.components.menuAnchorSemantics
+import com.metrolist.shared.ui.components.nothingTactilePress
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.components.shinyWrappedEffect
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -986,29 +991,52 @@ private fun AutoPlaylistItem(
     isGridView: Boolean,
     artworkModifier: Modifier,
 ) {
-    if (isGridView) {
-        Box(Modifier.fillMaxWidth()) {
-            GridCard(
-                cover = libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null },
-                title = playlist.title,
-                subtitle = playlist.subtitle,
-                thumbnail = Settings.shared.collectionCovers[playlist.type],
-                icon = playlist.icon,
-                artworkModifier = artworkModifier,
-            )
-            playlist.badge?.let { AutoPlaylistBadge(it, Modifier.align(Alignment.TopEnd).padding(8.dp)) }
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val isLiked = playlist.type == "liked"
+    val isWrapped = playlist.type == "wrapped"
+    val tileModifier =
+        if (nothingUi && isWrapped) {
+            artworkModifier.shinyWrappedEffect(RoundedCornerShape(8.dp))
+        } else {
+            artworkModifier
         }
-    } else {
-        Box(Modifier.fillMaxWidth()) {
-            ListCard(
-                cover = libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null },
-                title = playlist.title,
-                subtitle = playlist.subtitle,
-                thumbnail = Settings.shared.collectionCovers[playlist.type],
-                icon = playlist.icon,
-                artworkModifier = artworkModifier,
-            )
-            playlist.badge?.let { AutoPlaylistBadge(it, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) }
+    val resolvedCover =
+        if (nothingUi && isLiked) {
+            null
+        } else {
+            libraryCover(playlist.type).takeIf { Settings.shared.collectionCovers[playlist.type] == null }
+        }
+    val resolvedThumbnail =
+        if (nothingUi && isLiked) {
+            null
+        } else {
+            Settings.shared.collectionCovers[playlist.type]
+        }
+    CompositionLocalProvider(LocalArtworkSaturation provides if (nothingUi) 0f else 1f) {
+        if (isGridView) {
+            Box(Modifier.fillMaxWidth()) {
+                GridCard(
+                    cover = resolvedCover,
+                    title = playlist.title,
+                    subtitle = playlist.subtitle,
+                    thumbnail = resolvedThumbnail,
+                    icon = playlist.icon,
+                    artworkModifier = tileModifier,
+                )
+                playlist.badge?.let { AutoPlaylistBadge(it, Modifier.align(Alignment.TopEnd).padding(8.dp)) }
+            }
+        } else {
+            Box(Modifier.fillMaxWidth()) {
+                ListCard(
+                    cover = resolvedCover,
+                    title = playlist.title,
+                    subtitle = playlist.subtitle,
+                    thumbnail = resolvedThumbnail,
+                    icon = playlist.icon,
+                    artworkModifier = tileModifier,
+                )
+                playlist.badge?.let { AutoPlaylistBadge(it, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) }
+            }
         }
     }
 }
@@ -1095,42 +1123,15 @@ private fun LibraryItem(
         (item as? PlaylistItem)
             ?.takeIf { it.isLocal && it.customThumbnail.isNullOrBlank() }
             ?.artworkThumbnails
-    if (isGridView) {
-        Box {
-            GridCard(
-                cover = (item as? PlaylistItem)?.let(::libraryCover),
-                title = item.displayTitle,
-                subtitle = subtitle,
-                thumbnail =
-                    (item as? PlaylistItem)?.let { libraryArtwork(it.id, it.thumbnail, it.customThumbnail) } ?: item.displayThumbnailUrl,
-                localArtwork = localArtwork,
-                isPlaylistArtwork = item is PlaylistItem,
-                icon = null,
-                artistId = artistId,
-                artworkModifier = artworkModifier,
-                artworkOverlay = artworkOverlay,
-                artworkAspectRatio = item.thumbnailAspectRatio,
-                isCurrent = isCurrent,
-                isPlaying = isPlaying,
-            )
-            if (isDownloaded) DownloadedCollectionIcon(Modifier.align(Alignment.TopEnd).padding(8.dp))
-            reorderHandle?.invoke(Modifier.align(Alignment.TopStart))
-        }
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                ListCard(
+    CompositionLocalProvider(LocalArtworkSaturation provides if (Settings.shared.nothingUiEnabled) 0f else 1f) {
+        if (isGridView) {
+            Box {
+                GridCard(
                     cover = (item as? PlaylistItem)?.let(::libraryCover),
                     title = item.displayTitle,
                     subtitle = subtitle,
                     thumbnail =
-                        (item as? PlaylistItem)?.let {
-                            libraryArtwork(
-                                it.id,
-                                it.thumbnail,
-                                it.customThumbnail,
-                            )
-                        } ?: item.displayThumbnailUrl,
+                        (item as? PlaylistItem)?.let { libraryArtwork(it.id, it.thumbnail, it.customThumbnail) } ?: item.displayThumbnailUrl,
                     localArtwork = localArtwork,
                     isPlaylistArtwork = item is PlaylistItem,
                     icon = null,
@@ -1141,9 +1142,38 @@ private fun LibraryItem(
                     isCurrent = isCurrent,
                     isPlaying = isPlaying,
                 )
+                if (isDownloaded) DownloadedCollectionIcon(Modifier.align(Alignment.TopEnd).padding(8.dp))
+                reorderHandle?.invoke(Modifier.align(Alignment.TopStart))
             }
-            if (isDownloaded) DownloadedCollectionIcon(Modifier.padding(horizontal = 8.dp))
-            reorderHandle?.invoke(Modifier)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    ListCard(
+                        cover = (item as? PlaylistItem)?.let(::libraryCover),
+                        title = item.displayTitle,
+                        subtitle = subtitle,
+                        thumbnail =
+                            (item as? PlaylistItem)?.let {
+                                libraryArtwork(
+                                    it.id,
+                                    it.thumbnail,
+                                    it.customThumbnail,
+                                )
+                            } ?: item.displayThumbnailUrl,
+                        localArtwork = localArtwork,
+                        isPlaylistArtwork = item is PlaylistItem,
+                        icon = null,
+                        artistId = artistId,
+                        artworkModifier = artworkModifier,
+                        artworkOverlay = artworkOverlay,
+                        artworkAspectRatio = item.thumbnailAspectRatio,
+                        isCurrent = isCurrent,
+                        isPlaying = isPlaying,
+                    )
+                }
+                if (isDownloaded) DownloadedCollectionIcon(Modifier.padding(horizontal = 8.dp))
+                reorderHandle?.invoke(Modifier)
+            }
         }
     }
 }

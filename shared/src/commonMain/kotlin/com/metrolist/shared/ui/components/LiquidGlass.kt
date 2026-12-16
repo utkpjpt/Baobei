@@ -1,6 +1,8 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -86,9 +88,11 @@ val LocalLiquidGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState
 
 @Composable
 fun rememberLiquidGlassBackdropState(): LiquidGlassBackdropState {
+    val nothingUi = Settings.shared.nothingUiEnabled
     val sourceLayer = rememberManagedGraphicsLayer()
     val state = remember(sourceLayer) { LiquidGlassBackdropState(sourceLayer) }
-    LaunchedEffect(state) {
+    LaunchedEffect(state, nothingUi) {
+        if (nothingUi) return@LaunchedEffect
         for (ignored in state.frameSignal) {
             withFrameNanos {
                 state.advanceFrameTick()
@@ -110,7 +114,7 @@ fun Modifier.liquidGlassBackdropSource(
     SideEffect {
         state.surfaceColor = surfaceColor
     }
-    val active = supportsNativeBlur() && Settings.shared.liquidGlassBlur > 0.5f
+    val active = !Settings.shared.nothingUiEnabled && supportsNativeBlur() && Settings.shared.liquidGlassBlur > 0.5f
     if (!active) return this
     return this
         .onGloballyPositioned { coords ->
@@ -193,23 +197,42 @@ fun LiquidGlassSurfaceBox(
     enableBackdropBlur: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val backdrop = if (enableBackdropBlur && supportsNativeBlur()) LocalLiquidGlassBackdrop.current else null
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val backdrop = if (!nothingUi && enableBackdropBlur && supportsNativeBlur()) LocalLiquidGlassBackdrop.current else null
     val blurStrength = Settings.shared.liquidGlassBlur
 
     Box(modifier = modifier) {
-        if (backdrop != null && blurStrength > 0.5f) {
-            LiquidGlassBackdropBlurLayer(
-                shape = shape,
-                modifier = Modifier.matchParentSize(),
-                blurStrength = blurStrength,
-                backdrop = backdrop,
+        if (nothingUi) {
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .background(tintColor, shape)
+                        .nothingSolidTileReflection(shape = shape, isDark = isDark),
             )
-        }
-        Box(
-            modifier =
-                Modifier
-                    .matchParentSize()
-                    .drawWithCache {
+        } else if (backdrop != null && blurStrength > 0.5f) {
+            val baseStyle = LiquidTubeGlassPresets.chromeGlass(isDark)
+            val resolvedCorner = if (shape == androidx.compose.foundation.shape.CircleShape) 1000.dp else 22.dp
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .liquidTubeGlass(
+                            backdrop = backdrop,
+                            style =
+                                baseStyle.copy(
+                                    tint = tintColor,
+                                    blur = (blurStrength * 0.35f).dp.coerceIn(10.dp, 24.dp),
+                                ),
+                            corner = resolvedCorner,
+                        ),
+            )
+        } else {
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .drawWithCache {
                         val outline = shape.createOutline(size, layoutDirection, this)
                         val strokePx = borderWidth.toPx()
                         val diagEnd = Offset(size.width, size.height)
@@ -247,7 +270,8 @@ fun LiquidGlassSurfaceBox(
                             drawOutline(outline = outline, brush = rimBrush, style = strokeStyle)
                         }
                     },
-        )
+            )
+        }
         content()
     }
 }
@@ -298,26 +322,36 @@ private fun DrawScope.drawBlurredRegionWithLayer(
  */
 object LiquidGlassDefaults {
     const val DARK_SURFACE_ALPHA = 0.62f
-    const val LIGHT_SURFACE_ALPHA = 0.88f
+    const val LIGHT_SURFACE_ALPHA = 0.86f
     const val DARK_BLURRED_SURFACE_ALPHA = 0.44f
-    const val LIGHT_BLURRED_SURFACE_ALPHA = 0.74f
+    const val LIGHT_BLURRED_SURFACE_ALPHA = 0.72f
     const val DARK_CARD_ALPHA = 0.58f
-    const val LIGHT_CARD_ALPHA = 0.86f
+    const val LIGHT_CARD_ALPHA = 0.84f
     const val DARK_CONTROL_ALPHA = 0.46f
-    const val LIGHT_CONTROL_ALPHA = 0.80f
+    const val LIGHT_CONTROL_ALPHA = 0.78f
 
     @Composable
     fun isDarkTheme(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
     @Composable
     fun isBackdropBlurActive(): Boolean =
-        LocalLiquidGlassBackdrop.current != null && supportsNativeBlur() && Settings.shared.liquidGlassBlur > 0.5f
+        !Settings.shared.nothingUiEnabled &&
+            LocalLiquidGlassBackdrop.current != null &&
+            supportsNativeBlur() &&
+            Settings.shared.liquidGlassBlur > 0.5f
 
     @Composable
     fun barContainerColor(
-        base: Color = MaterialTheme.colorScheme.surfaceContainer,
-        darkAlpha: Float = if (isBackdropBlurActive()) DARK_BLURRED_SURFACE_ALPHA else DARK_SURFACE_ALPHA,
-        lightAlpha: Float = if (isBackdropBlurActive()) LIGHT_BLURRED_SURFACE_ALPHA else LIGHT_SURFACE_ALPHA,
+        base: Color =
+            if (Settings.shared.nothingUiEnabled) {
+                MaterialTheme.colorScheme.surfaceContainer
+            } else if (isDarkTheme()) {
+                Color(0xFF2A2A2E)
+            } else {
+                Color(0xFFFBFBFD)
+            },
+        darkAlpha: Float = if (Settings.shared.nothingUiEnabled) 0.86f else if (isBackdropBlurActive()) 0.54f else DARK_SURFACE_ALPHA,
+        lightAlpha: Float = if (Settings.shared.nothingUiEnabled) 0.88f else if (isBackdropBlurActive()) 0.76f else LIGHT_SURFACE_ALPHA,
     ): Color {
         val dark = isDarkTheme()
         return base.copy(alpha = if (dark) darkAlpha else lightAlpha)
@@ -325,8 +359,16 @@ object LiquidGlassDefaults {
 
     @Composable
     fun cardContainerColor(
-        base: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        base: Color =
+            if (Settings.shared.nothingUiEnabled) {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            } else if (isDarkTheme()) {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            } else {
+                Color.White
+            },
     ): Color {
+        if (Settings.shared.nothingUiEnabled) return base.copy(alpha = 0.86f)
         val dark = isDarkTheme()
         return base.copy(alpha = if (dark) DARK_CARD_ALPHA else LIGHT_CARD_ALPHA)
     }
@@ -335,6 +377,7 @@ object LiquidGlassDefaults {
     fun controlContainerColor(
         base: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ): Color {
+        if (Settings.shared.nothingUiEnabled) return base.copy(alpha = 0.86f)
         val dark = isDarkTheme()
         return base.copy(alpha = if (dark) DARK_CONTROL_ALPHA else LIGHT_CONTROL_ALPHA)
     }
@@ -343,6 +386,7 @@ object LiquidGlassDefaults {
     fun indicatorContainerColor(
         accent: Color = MaterialTheme.colorScheme.primary,
     ): Color {
+        if (Settings.shared.nothingUiEnabled) return MaterialTheme.colorScheme.primaryContainer
         val dark = isDarkTheme()
         return accent.copy(alpha = if (dark) 0.24f else 0.16f)
     }

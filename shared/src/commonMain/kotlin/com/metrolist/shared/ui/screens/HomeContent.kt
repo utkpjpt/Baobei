@@ -112,6 +112,8 @@ import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.carouselArtworkShape
+import com.metrolist.shared.ui.components.nothingStaggerAppear
+import com.metrolist.shared.ui.components.nothingTactilePress
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
@@ -1045,7 +1047,18 @@ private fun HomeGallery(
             repeat(rows) { row ->
                 val index = page * rows + row
                 shelf.items.getOrNull(index)?.let { item ->
-                    Box(Modifier.fillMaxWidth().height(effectiveRowHeight).clipToBounds()) {
+                    val itemMod =
+                        if (Settings.shared.nothingUiEnabled) {
+                            Modifier
+                                .fillMaxWidth()
+                                .height(effectiveRowHeight)
+                                .nothingStaggerAppear(index)
+                                .nothingTactilePress(pressedScaleX = 0.96f, pressedScaleY = 1.01f)
+                                .clipToBounds()
+                        } else {
+                            Modifier.fillMaxWidth().height(effectiveRowHeight).clipToBounds()
+                        }
+                    Box(itemMod) {
                         content(index, item)
                     }
                 }

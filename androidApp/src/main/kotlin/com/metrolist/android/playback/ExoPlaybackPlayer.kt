@@ -1014,7 +1014,7 @@ class ExoPlaybackPlayer(
                     _playbackSpeed,
                 ) { playing, wantsPlayback, state, visible, speed ->
                     Triple(shouldSamplePlaybackProgress(playing, wantsPlayback, state), visible, speed)
-                }.combine(snapshotFlow { Settings.shared.crossfadeEnabled to Settings.shared.crossfadeDuration }) { playback, crossfade ->
+                }.combine(snapshotFlow { (Settings.shared.crossfadeEnabled || Settings.shared.autoDjMixingEnabled) to Settings.shared.crossfadeDuration }) { playback, crossfade ->
                     playback to crossfade
                 }.collectLatest { (playback, crossfade) ->
                     val (sampleProgress, visible, speed) = playback
@@ -1747,7 +1747,7 @@ class ExoPlaybackPlayer(
             if (startPaused && positionMs == 0L && !resource.hasVideo && !resource.isLive &&
                 currentResource?.hasVideo == false && currentResource?.isLive == false &&
                 (
-                    !Settings.shared.crossfadeEnabled ||
+                    !(Settings.shared.crossfadeEnabled || Settings.shared.autoDjMixingEnabled) ||
                         (Settings.shared.crossfadeGapless && songsShareAlbum(queue.currentSong(), queue.peekNext()))
                 )
             ) {

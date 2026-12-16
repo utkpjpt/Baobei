@@ -1,3 +1,21 @@
+---v2.1.4
+# Future Design & Matrix Dotted Design
+Baobei v2.1.4 introduces a completely rebuilt **Future Design & Matrix Dotted Design** language inspired by monochrome industrial hardware and dot-matrix telemetry.
+
+## Highlights
+- **Future Design & Matrix Dotted Design** — App-wide monochrome obsidian palette (`#1A1D1C`), signature red accent (`#EA1537`), translucent gradient dot-matrix backdrops across Home, Library, Search, Player, and Settings, plus crisp `Ndot 57 Aligned` display typography.
+- **New Dot-Matrix App Icon (`B.`)** — Updated launcher icon, adaptive/monochrome icons, splash badge, desktop icon, iOS icon, and README banner across the entire repository.
+- **Redesigned Solid Squarish Tiles & Motion** — Hardware-friendly squarish geometry (`4dp–12dp` radius) with subtle reflective edge sheen, rolling tabular counters, tactile spring press feedback, and smoother GPU/CPU scrolling with heavy blur/morph passes removed.
+- **Compact 2x2 Home Grid** — Streamlined 2x2 Home Speed Dial & grid cards with clutter shelves removed for faster discovery.
+
+## Player, Library & Settings
+- **Interactive Dotted Progress Scrubber & Stereo Telemetry** — Tap or drag directly along the dotted progress bar to seek forward/backward smoothly, paired with `NOW PLAYING` top header and accurate `AUDIO // STEREO` telemetry.
+- **Square / Vinyl Disc / Vintage Cassette Artwork Modes** — Switch artwork presentation on the full Player between classic Square cover, spinning Vinyl Disc, and analog Vintage Cassette tape reel animation.
+- **Solid Monochrome MiniPlayer** — Clean squarish MiniPlayer card with bottom `#EA1537` progress track and zero translucent mud.
+- **Unified Top Bar & Squarish Bottom Navigation** — Merged compact top bar header paired with a minimal squarish bottom dock featuring an active red dot indicator.
+- **Monochrome Library & Shiny Wrapped** — Monochrome artwork treatment across Library items, crisp red-heart silhouette on Liked Songs, shiny metallic highlight on Baobei Wrapped, and dot-matrix headers across Artist, Album, and Playlist pages.
+- **Squarish Grid Settings** — Replaced list rows with bold squarish category boxes featuring oversized icons and clean 1-word toggles.
+
 ---v14.1.0
 # Metrolist Wrapped is here
 Share your Wrapped recaps on [Discord](https://dsc.gg/metrolist) or [r/metrolist](https://www.reddit.com/r/metrolist/).

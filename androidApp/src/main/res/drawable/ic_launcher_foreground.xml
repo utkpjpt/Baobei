@@ -3,18 +3,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Dot-matrix B -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M54,28A26,26 0,1 1,28 54A26,26 0,0 1,54 28Z"
-        android:strokeColor="@color/ic_launcher_glyph"
-        android:strokeWidth="5.4" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M33,33m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M33,40m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M33,47m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M33,54m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M33,61m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M33,68m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M33,75m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M40,33m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M47,33m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M54,40m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M54,47m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M40,54m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M47,54m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M54,61m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M54,68m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M40,75m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0M47,75m-2.6,0a2.6,2.6 0,1 0,5.2 0a2.6,2.6 0,1 0,-5.2 0" />
+    <!-- Dot accent -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M38.5,54A15.5,15.5 0,0 1,54 38.5"
-        android:strokeColor="@color/ic_launcher_glyph"
-        android:strokeLineCap="round"
-        android:strokeWidth="3.8" />
-    <path
-        android:fillColor="@color/ic_launcher_glyph"
-        android:pathData="M54,45.5A8.5,8.5 0,1 1,45.5 54A8.5,8.5 0,0 1,54 45.5Z" />
+        android:fillColor="#FFEA1537"
+        android:pathData="M69.5,75m-3.4,0a3.4,3.4 0,1 0,6.8 0a3.4,3.4 0,1 0,-6.8 0" />
 </vector>

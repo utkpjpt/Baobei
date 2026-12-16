@@ -171,8 +171,10 @@ fun MiniPlayer(
     val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN
     val isApple = Settings.shared.miniPlayerType == MiniPlayerType.APPLE
     val isVideoSong = song.isVideoSong
+    val nothingUi = Settings.shared.nothingUiEnabled
     val cornerRadius =
         when {
+            nothingUi -> 8.dp
             isModern -> modernMiniPlayerHeight(LocalDensity.current) / 2
             isApple -> AppleMiniPlayerHeight / 2
             else -> 16.dp
@@ -180,15 +182,20 @@ fun MiniPlayer(
 
     val bgStyle = Settings.shared.miniPlayerBackgroundStyle
     val useSolidBlack = bgStyle == "SOLID_BLACK"
-    val useBlur = bgStyle == "BLURRED_ARTWORK" && song.thumbnail != null
-    val useGradient = bgStyle == "GRADIENT"
+    val useBlur = !nothingUi && bgStyle == "BLURRED_ARTWORK" && song.thumbnail != null
+    val useGradient = !nothingUi && bgStyle == "GRADIENT"
     val baseSeedColor = MaterialTheme.colorScheme.primary
     val artworkSeedColor = if (useGradient && active) rememberArtworkSeedColor(song.thumbnail) else null
     val effectiveSeedColor = artworkSeedColor ?: baseSeedColor
     val gradientColors = remember(effectiveSeedColor) { getGradientColors(effectiveSeedColor) }
 
-    val backgroundColor = if (useSolidBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-    val contentColor = if (useSolidBlack || useBlur || useGradient) Color.White else MaterialTheme.colorScheme.onSurface
+    val backgroundColor =
+        when {
+            nothingUi -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)
+            useSolidBlack -> Color.Black
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        }
+    val contentColor = if (!nothingUi && (useSolidBlack || useBlur || useGradient)) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = if (useBlur) contentColor else contentColor.copy(alpha = 0.7f)
     val buttonBorderColor = contentColor.copy(alpha = 0.25f)
 
@@ -205,6 +212,7 @@ fun MiniPlayer(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(if (nothingUi) Modifier.nothingTactilePress(pressedScaleX = 0.97f, pressedScaleY = 1.01f) else Modifier)
                 .height(
                     when {
                         isModern -> modernMiniPlayerHeight(LocalDensity.current)
@@ -257,15 +265,36 @@ fun MiniPlayer(
                 },
         onClick = onExpand,
         cornerRadius = cornerRadius,
-        elevation = 8.dp,
+        elevation = if (nothingUi) 0.dp else 8.dp,
         color = backgroundColor,
         border =
             BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                color = if (nothingUi) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
             ),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (nothingUi) {
+                            Modifier.nothingSolidTileReflection(shape = RoundedCornerShape(cornerRadius))
+                        } else {
+                            Modifier
+                        },
+                    ),
+        ) {
+            if (nothingUi) {
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth(progress())
+                            .height(2.dp)
+                            .background(NothingRedAccent),
+                )
+            }
             if (useBlur) {
                 BlurredArtworkBackground(
                     url = song.previewThumbnailUrl,

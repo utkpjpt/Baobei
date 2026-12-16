@@ -40,7 +40,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
 import com.metrolist.shared.ui.components.LiquidGlassSurfaceBox
@@ -421,7 +426,34 @@ fun <T> AdaptiveNavigationScaffold(
                         .fillMaxWidth()
                         .then(if (desktopRail) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier),
                 ) {
-                    Box(Modifier.fillMaxSize().then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier)) {
+                    var navCollapsed by remember { mutableStateOf(false) }
+                    LaunchedEffect(selectedKey, navigationVisible) {
+                        if (!navigationVisible) navCollapsed = false
+                    }
+                    val navScrollConnection =
+                        remember(floatingBar) {
+                            object : NestedScrollConnection {
+                                override fun onPreScroll(
+                                    available: Offset,
+                                    source: NestedScrollSource,
+                                ): Offset {
+                                    if (floatingBar) {
+                                        if (available.y < -12f) {
+                                            navCollapsed = true
+                                        } else if (available.y > 12f) {
+                                            navCollapsed = false
+                                        }
+                                    }
+                                    return Offset.Zero
+                                }
+                            }
+                        }
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (floatingBar) Modifier.nestedScroll(navScrollConnection) else Modifier)
+                            .then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier),
+                    ) {
                         // Custom navigation layouts use the same content color as a Material surface.
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
                     }
@@ -436,10 +468,14 @@ fun <T> AdaptiveNavigationScaffold(
                             FloatingNavigation(
                                 items = visibleItems,
                                 selectedKey = selectedKey,
-                                onSelect = onSelect,
+                                onSelect = {
+                                    navCollapsed = false
+                                    onSelect(it)
+                                },
                                 navigationVisible = navigationVisible,
                                 separateKey = floatingSeparateKey,
                                 itemModifier = itemModifier,
+                                collapsed = navCollapsed,
                                 onBarHeightChanged = onFloatingNavigationHeightChanged,
                             )
                         }

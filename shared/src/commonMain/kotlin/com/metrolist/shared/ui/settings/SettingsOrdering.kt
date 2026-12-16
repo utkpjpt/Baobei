@@ -61,6 +61,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "dynamicTheme",
                         "paletteStyle",
                         "liquidGlassBlur",
+                        "acrylicDesignEnabled",
                         "force120Hz",
                         "fonts",
                         "appIcon",
@@ -99,6 +100,7 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                     listOf(
                         "audioQuality",
                         "flacLosslessStreaming",
+                        "forceFlacOnly",
                         "tidalStreamingEnabled",
                         "tidalServerUrl",
                         "jioSaavnStreamingEnabled",

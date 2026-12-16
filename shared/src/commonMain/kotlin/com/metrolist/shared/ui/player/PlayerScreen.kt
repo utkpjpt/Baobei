@@ -218,6 +218,8 @@ import com.metrolist.shared.playback.automix.TransitionStyle
 import com.metrolist.shared.ui.components.CrossfadeArtwork
 import com.metrolist.shared.ui.components.liquidGlassBackdropSource
 import com.metrolist.shared.ui.components.liquidGlassBackground
+import com.metrolist.shared.ui.components.nothingSolidTileReflection
+import com.metrolist.shared.ui.components.nothingTactilePress
 import com.metrolist.shared.ui.components.LocalLiquidGlassBackdrop
 import com.metrolist.shared.ui.components.rememberLiquidGlassBackdropState
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
@@ -227,6 +229,8 @@ import com.metrolist.shared.ui.components.LocalPlayerArtworkPrefetchUrls
 import com.metrolist.shared.ui.components.LocalPlayerControlBlendMode
 import com.metrolist.shared.ui.components.MixTuningControlsColumn
 import com.metrolist.shared.ui.components.ModalBottomSheet
+import com.metrolist.shared.ui.components.NothingDotMatrixCanvas
+import com.metrolist.shared.ui.components.ndot57FontFamily
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PlayerPrimaryControls
 import com.metrolist.shared.ui.components.PopupVisibility
@@ -994,7 +998,13 @@ fun PlayerScreen(
                     (bottomSheetState.isExpanded && (isImmersive || uiState.isLyricsExpanded))
             )
 
-    val playerType = Settings.shared.playerType
+    val playerType =
+        when (Settings.shared.archivePlayerDesign) {
+            "ARCHIVE_V4" -> PlayerType.CLASSIC
+            "ARCHIVE_V7" -> PlayerType.VINTAGE
+            "ARCHIVE_V9", "ARCHIVE_V11" -> PlayerType.MODERN
+            else -> Settings.shared.playerType
+        }
     // Opt-in layout that moves the top bar actions into the bottom controls.
     val playerActionsAtBottom = Settings.shared.playerActionsAtBottom && playerType != PlayerType.CLASSIC
     val usesFullscreenThumbnail = playerThumbnailStyle == PlayerThumbnailStyle.FULLSCREEN
@@ -1214,12 +1224,20 @@ fun PlayerScreen(
             }
         }
 
-    val albumArtShape = RoundedCornerShape(PlayerArtworkCornerRadius)
-    val smallAlbumArtShape = if (isTv) albumArtShape else ComponentShapes.SmallThumbnailShape
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val albumArtShape = if (nothingUi) RoundedCornerShape(8.dp) else RoundedCornerShape(PlayerArtworkCornerRadius)
+    val smallAlbumArtShape =
+        if (nothingUi) {
+            RoundedCornerShape(4.dp)
+        } else if (isTv) {
+            albumArtShape
+        } else {
+            ComponentShapes.SmallThumbnailShape
+        }
     val albumArtBoundsTransform =
-        remember(allowArtworkExpansion) {
+        remember(allowArtworkExpansion, nothingUi) {
             BoundsTransform { _, _ ->
-                if (!allowArtworkExpansion) {
+                if (!allowArtworkExpansion || nothingUi) {
                     snap()
                 } else {
                     spring(
@@ -1511,7 +1529,9 @@ fun PlayerScreen(
                                     artworkCrossfade = artworkCrossfade,
                                 )
                             }
-                            if (playerBackground != PlayerBackgroundStyle.SOLID) {
+                            if (nothingUi) {
+                                NothingDotMatrixCanvas(modifier = Modifier.fillMaxSize())
+                            } else if (playerBackground != PlayerBackgroundStyle.SOLID) {
                                 val hasArtwork =
                                     playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK ||
                                         playerBackground == PlayerBackgroundStyle.LIQUID
@@ -2095,6 +2115,19 @@ fun PlayerScreen(
                                                         }
                                                     }
 
+                                                    if (nothingUi) {
+                                                        Text(
+                                                            text = "NOW PLAYING",
+                                                            style =
+                                                                MaterialTheme.typography.labelLarge.copy(
+                                                                    fontFamily = ndot57FontFamily(),
+                                                                ),
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1,
+                                                            modifier = Modifier.align(Alignment.Center),
+                                                        )
+                                                    }
+
                                                     FilledIconButton(
                                                         onClick = {
                                                             hapticManager.perform(HapticEvent.PRESS)
@@ -2361,32 +2394,64 @@ fun PlayerScreen(
                                                                 bottomSheetState.isCollapsed
                                                         )
                                                     ) {
-                                                        with(sharedTransitionScope) {
-                                                            Box(
-                                                                modifier =
-                                                                    Modifier
-                                                                        .sharedElement(
-                                                                            sharedContentState =
-                                                                                rememberSharedContentState(
-                                                                                    ALBUM_ART_SHARED_KEY,
-                                                                                ),
-                                                                            animatedVisibilityScope = this@AnimatedContent,
-                                                                            boundsTransform = albumArtBoundsTransform,
-                                                                            clipInOverlayDuringTransition = OverlayClip(albumArtShape),
-                                                                        ).aspectRatio(1f)
-                                                                        .clip(albumArtShape),
-                                                            ) {
-                                                                CrossfadeArtwork(
-                                                                    animate = LocalPlayerContentActive.current,
-                                                                    currentUrl = currentSong.displayThumbnail,
-                                                                    nextUrl = crossfadeNextArtworkUrl,
-                                                                    progress = artworkCrossfadeProgress,
-                                                                    contentDescription = stringResource(Res.string.album_art),
-                                                                    modifier = Modifier.fillMaxSize(),
-                                                                    contentScale = ContentScale.Crop,
-                                                                )
-                                                                if (!uiState.isLyricsVisible) artworkOverlay(Modifier.fillMaxSize())
+                                                        val designMode = Settings.shared.archivePlayerDesign
+                                                        val artworkBox: @Composable () -> Unit = {
+                                                            with(sharedTransitionScope) {
+                                                                Box(
+                                                                    modifier =
+                                                                        Modifier
+                                                                            .sharedElement(
+                                                                                sharedContentState =
+                                                                                    rememberSharedContentState(
+                                                                                        ALBUM_ART_SHARED_KEY,
+                                                                                    ),
+                                                                                animatedVisibilityScope = this@AnimatedContent,
+                                                                                boundsTransform = albumArtBoundsTransform,
+                                                                                clipInOverlayDuringTransition = OverlayClip(albumArtShape),
+                                                                            ).aspectRatio(1f)
+                                                                            .clip(albumArtShape)
+                                                                            .then(
+                                                                                if (nothingUi && designMode == "DEFAULT") {
+                                                                                    Modifier.nothingSolidTileReflection(shape = albumArtShape)
+                                                                                } else {
+                                                                                    Modifier
+                                                                                },
+                                                                            ),
+                                                                ) {
+                                                                    CrossfadeArtwork(
+                                                                        animate = LocalPlayerContentActive.current,
+                                                                        currentUrl = currentSong.displayThumbnail,
+                                                                        nextUrl = crossfadeNextArtworkUrl,
+                                                                        progress = artworkCrossfadeProgress,
+                                                                        contentDescription = stringResource(Res.string.album_art),
+                                                                        modifier = Modifier.fillMaxSize(),
+                                                                        contentScale = ContentScale.Crop,
+                                                                    )
+                                                                    if (!uiState.isLyricsVisible) artworkOverlay(Modifier.fillMaxSize())
+                                                                }
                                                             }
+                                                        }
+                                                        when {
+                                                            nothingUi && designMode == "DISC" -> {
+                                                                val discPos by viewModel.currentPosition.collectWhilePlayerActive(
+                                                                    LocalPlayerPositionActive.current,
+                                                                )
+                                                                val discProg =
+                                                                    if (duration > 0L) (discPos.toFloat() / duration).coerceIn(0f, 1f) else 0f
+                                                                VinylDiscArtworkFrame(
+                                                                    isPlaying = isPlaying,
+                                                                    progress = discProg,
+                                                                    modifier = Modifier.fillMaxWidth(),
+                                                                ) { artworkBox() }
+                                                            }
+                                                            nothingUi && designMode == "CASSETTE" -> {
+                                                                CassetteTapeArtworkFrame(
+                                                                    isPlaying = isPlaying,
+                                                                    trackTitle = currentSong.title,
+                                                                    modifier = Modifier.fillMaxWidth(),
+                                                                ) { artworkBox() }
+                                                            }
+                                                            else -> artworkBox()
                                                         }
                                                     }
                                                 }
@@ -2484,7 +2549,7 @@ fun PlayerScreen(
                                         ) {
                                             val autoMixState by AutoMixStateHolder.state.collectAsState()
                                             val mixSettings = Settings.shared
-                                            val autoMixActive = mixSettings.crossfadeEnabled && mixSettings.autoDjMixingEnabled
+                                            val autoMixActive = mixSettings.autoDjMixingEnabled
                                             val crossfadeOnlyActive = mixSettings.crossfadeEnabled && !mixSettings.autoDjMixingEnabled
                                             val bpmLabel =
                                                 if (autoMixActive && autoMixState.currentBpm > 0f) {
@@ -2538,9 +2603,9 @@ fun PlayerScreen(
                                                         .joinToString(" ")
                                                         .ifBlank { null }
                                                 }
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
+                                            Column(
+                                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                horizontalAlignment = Alignment.Start,
                                             ) {
                                                 Box(
                                                     modifier =
@@ -2568,7 +2633,7 @@ fun PlayerScreen(
                                                             if (autoMixState.isMixing && autoMixActive) {
                                                                 accent
                                                             } else {
-                                                                metadataColor.copy(alpha = if (mixSettings.crossfadeEnabled) 0.92f else 0.65f)
+                                                                metadataColor.copy(alpha = if (mixSettings.crossfadeEnabled || mixSettings.autoDjMixingEnabled) 0.92f else 0.65f)
                                                             },
                                                         maxLines = 1,
                                                     )
@@ -2788,6 +2853,45 @@ fun PlayerScreen(
                                 ) {
                                     Column {
                                         Spacer(modifier = Modifier.height(12.dp))
+                                        if (nothingUi) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                NothingAudioStatusHeader(
+                                                    isPlaying = isPlaying,
+                                                    sourceBadge = playbackResource?.clientName,
+                                                )
+                                                val modeLabel =
+                                                    when (Settings.shared.archivePlayerDesign) {
+                                                        "DISC" -> "DISC"
+                                                        "CASSETTE" -> "TAPE"
+                                                        else -> "SQUARE"
+                                                    }
+                                                androidx.compose.material3.Surface(
+                                                    onClick = {
+                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                        Settings.shared.archivePlayerDesign =
+                                                            when (Settings.shared.archivePlayerDesign) {
+                                                                "DISC" -> "CASSETTE"
+                                                                "CASSETTE" -> "DEFAULT"
+                                                                else -> "DISC"
+                                                            }
+                                                    },
+                                                    shape = RoundedCornerShape(4.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                                ) {
+                                                    Text(
+                                                        text = modeLabel,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
                                         PlayerProgressSlider(
                                             viewModel = viewModel,
                                             duration = duration,
@@ -2945,7 +3049,16 @@ fun PlayerScreen(
                                                         sideButtonContainerColor = sideButtonContainerColor,
                                                         sideButtonContentColor = sideButtonContentColor,
                                                         useRoundedRect = Settings.shared.useRoundedRectPlayButton,
-                                                        modifier = Modifier.fillMaxWidth(),
+                                                        modifier =
+                                                            Modifier
+                                                                .fillMaxWidth()
+                                                                .then(
+                                                                    if (nothingUi) {
+                                                                        Modifier.nothingTactilePress()
+                                                                    } else {
+                                                                        Modifier
+                                                                    },
+                                                                ),
                                                         buttonHeight = primaryControlSize,
                                                         playPauseFocusRequester = playPauseFocusRequester,
                                                     )

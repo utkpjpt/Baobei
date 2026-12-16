@@ -304,15 +304,11 @@ class MainActivity : ComponentActivity() {
                             (mode.physicalWidth == currentMode.physicalWidth && mode.physicalHeight == currentMode.physicalHeight)
                     }
                     .orEmpty()
-            val targetMode =
-                sameResolutionModes
-                    .filter { it.refreshRate >= 119.5f }
-                    .minByOrNull { it.refreshRate }
-                    ?: sameResolutionModes.maxByOrNull { it.refreshRate }
+            val targetMode = sameResolutionModes.maxByOrNull { it.refreshRate }
             val layoutParams = window.attributes
             val updated =
                 if (force120Hz) {
-                    val targetRate = targetMode?.refreshRate ?: 120f
+                    val targetRate = targetMode?.refreshRate ?: 144f
                     val targetModeId = targetMode?.modeId ?: 0
                     val changed =
                         layoutParams.preferredDisplayModeId != targetModeId ||

@@ -144,9 +144,10 @@ internal class AndroidQueueTransitions(
                         durationMs = duration,
                         defaultFadeMs = configuredDurationMs,
                     )
+                val transitionEnabled = Settings.shared.crossfadeEnabled || Settings.shared.autoDjMixingEnabled
                 val crossfadeDurationMs =
                     playbackCrossfadeDurationMs(
-                        enabled = Settings.shared.crossfadeEnabled,
+                        enabled = transitionEnabled,
                         preserveSameAlbumGapless = Settings.shared.crossfadeGapless,
                         sameAlbum = isGapless,
                         configuredDurationMs = autoMixDurationMs,
@@ -165,7 +166,7 @@ internal class AndroidQueueTransitions(
                         durationMs = duration,
                         crossfadeDurationMs = triggerWindowMs,
                         isPlaying = isPlaying,
-                        crossfadeEnabled = Settings.shared.crossfadeEnabled,
+                        crossfadeEnabled = transitionEnabled,
                         isCrossfading = isCrossfading,
                         repeatMode = queue.repeatMode.value,
                         isGapless = isGapless,

@@ -649,10 +649,11 @@ internal fun MiniPlayerCard(
     val nextLabel = stringResource(Res.string.next)
     val isTv = LocalIsTv.current
     val artworkUrl = currentSong.previewThumbnailUrl
+    val nothingUi = Settings.shared.nothingUiEnabled
     val useBlurMiniPlayer =
-        Settings.shared.miniPlayerBackgroundStyle == "BLURRED_ARTWORK" && artworkUrl != null
+        !nothingUi && Settings.shared.miniPlayerBackgroundStyle == "BLURRED_ARTWORK" && artworkUrl != null
     val useGradientMiniPlayer =
-        Settings.shared.miniPlayerBackgroundStyle == "GRADIENT" && artworkUrl != null
+        !nothingUi && Settings.shared.miniPlayerBackgroundStyle == "GRADIENT" && artworkUrl != null
     val useSolidBlackMiniPlayer = Settings.shared.miniPlayerBackgroundStyle == "SOLID_BLACK"
     val context = LocalContext.current
     var gradientColors by remember(artworkUrl) { mutableStateOf<List<Color>>(emptyList()) }
@@ -673,6 +674,8 @@ internal fun MiniPlayerCard(
     val isLightMode = MaterialTheme.colorScheme.surface.luminance() >= 0.5f
     val targetBackgroundColor =
         when {
+            nothingUi && isLightMode -> Color(0xFFFFFFFF)
+            nothingUi -> Color(0xFF171717)
             useSolidBlackMiniPlayer -> Color.Black
             isLightMode -> MaterialTheme.colorScheme.surfaceContainerHigh
             else -> MaterialTheme.colorScheme.surfaceContainer
@@ -704,6 +707,8 @@ internal fun MiniPlayerCard(
     val cornerRadius =
         if (useDesktopLayout) {
             0.dp
+        } else if (nothingUi) {
+            8.dp
         } else if (isModern) {
             modernMiniPlayerHeight(LocalDensity.current) / 2
         } else if (isApple) {
@@ -769,10 +774,11 @@ internal fun MiniPlayerCard(
                         }
                 },
         cornerRadius = cornerRadius,
-        elevation = 8.dp,
+        elevation = if (nothingUi) 0.dp else 8.dp,
         color = backgroundColor,
         border =
             when {
+                nothingUi -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 isModern -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = if (isLightMode) 0.22f else 0.3f))
                 isLightMode && !useSolidBlackMiniPlayer -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 else -> null
@@ -901,7 +907,8 @@ internal fun MiniPlayerCard(
             )
 
             if (!isModern && !useDesktopLayout) {
-                val progressColor = MaterialTheme.colorScheme.primary
+                val progressColor =
+                    if (nothingUi) com.metrolist.shared.ui.components.NothingRedAccent else MaterialTheme.colorScheme.primary
                 Box(
                     modifier =
                         Modifier
@@ -1372,12 +1379,13 @@ private fun AppleMiniPlayerContent(
                 .fillMaxSize()
                 .padding(start = 12.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
     ) {
+        val miniArtShape = if (Settings.shared.nothingUiEnabled) RoundedCornerShape(6.dp) else RoundedCornerShape(10.dp)
         Box(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
                     .size(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(miniArtShape)
                     .background(contentColor.copy(alpha = 0.12f)),
         ) {
             if (showVideo) {

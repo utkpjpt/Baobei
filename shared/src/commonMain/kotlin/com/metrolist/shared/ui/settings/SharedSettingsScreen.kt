@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -106,13 +107,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SwipeBackLayout
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.components.nothingSolidTileReflection
+import com.metrolist.shared.ui.components.nothingStaggerAppear
+import com.metrolist.shared.ui.components.nothingTactilePress
 import com.metrolist.shared.ui.components.singleLineMarquee
 import com.metrolist.shared.ui.equalizer.MetroEqScreen
+import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
@@ -1007,6 +1013,7 @@ private fun SettingsRootGroup(
     customPageIcons: Map<SettingsPageId, @Composable (Color) -> Unit>,
     onPageSelected: (SettingsPageId) -> Unit,
 ) {
+    val nothingUi = Settings.shared.nothingUiEnabled
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = group.title,
@@ -1015,21 +1022,94 @@ private fun SettingsRootGroup(
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = 12.dp),
         )
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            group.pages.forEachIndexed { index, pageId ->
-                registry[pageId]?.let { page ->
-                    SettingsNavigationRow(
-                        title = page.title,
-                        subtitle = page.subtitle,
-                        icon = page.icon,
-                        customIcon = customPageIcons[pageId],
-                        first = index == 0,
-                        last = index == group.pages.lastIndex,
-                        onClick = { onPageSelected(pageId) },
-                    )
+        if (nothingUi) {
+            val pages = group.pages.mapNotNull { id -> registry[id]?.let { id to it } }
+            val haptics = rememberMetrolistHaptics()
+            val tileShape = RoundedCornerShape(8.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                pages.chunked(2).forEachIndexed { rowIdx, rowPages ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        rowPages.forEachIndexed { colIdx, (pageId, page) ->
+                            val idx = rowIdx * 2 + colIdx
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1.18f)
+                                        .nothingStaggerAppear(idx)
+                                        .nothingTactilePress(pressedScaleX = 0.95f, pressedScaleY = 1.02f)
+                                        .clip(tileShape)
+                                        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.86f))
+                                        .nothingSolidTileReflection(shape = tileShape)
+                                        .clickable {
+                                            haptics.perform(HapticEvent.PRESS)
+                                            onPageSelected(pageId)
+                                        }.padding(14.dp),
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .size(44.dp)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        val customIcon = customPageIcons[pageId]
+                                        if (customIcon != null) {
+                                            customIcon(MaterialTheme.colorScheme.onSurface)
+                                        } else {
+                                            Icon(
+                                                imageVector = page.icon,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(32.dp),
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = page.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                        if (rowPages.size == 1) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                group.pages.forEachIndexed { index, pageId ->
+                    registry[pageId]?.let { page ->
+                        SettingsNavigationRow(
+                            title = page.title,
+                            subtitle = page.subtitle,
+                            icon = page.icon,
+                            customIcon = customPageIcons[pageId],
+                            first = index == 0,
+                            last = index == group.pages.lastIndex,
+                            onClick = { onPageSelected(pageId) },
+                        )
+                    }
                 }
             }
         }

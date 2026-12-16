@@ -97,38 +97,9 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
             switch(
-                id = "flacLosslessStreaming",
-                title = stringResource(Res.string.flac_lossless_streaming),
-                description = stringResource(Res.string.flac_lossless_streaming_desc),
-                checked = settings.flacLosslessStreaming,
-            ) {
-                settings.flacLosslessStreaming = it
-                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
-            }
-            switch(
-                id = "tidalStreamingEnabled",
-                title = stringResource(Res.string.tidal_streaming_toggle),
-                description = stringResource(Res.string.tidal_streaming_toggle_desc),
-                checked = settings.tidalStreamingEnabled,
-            ) {
-                settings.tidalStreamingEnabled = it
-                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
-            }
-            if (settings.tidalStreamingEnabled) {
-                text(
-                    id = "tidalServerUrl",
-                    title = stringResource(Res.string.tidal_server_url_title),
-                    description = stringResource(Res.string.tidal_server_url_desc),
-                    value = settings.tidalServerUrl,
-                    placeholder = "https://hifi.example.org",
-                ) {
-                    settings.tidalServerUrl = it.trim()
-                }
-            }
-            switch(
                 id = "jioSaavnStreamingEnabled",
-                title = stringResource(Res.string.jiosaavn_streaming_toggle),
-                description = stringResource(Res.string.jiosaavn_streaming_toggle_desc),
+                title = "JioSaavn",
+                description = "320 kbps AAC fallback",
                 checked = settings.jioSaavnStreamingEnabled,
             ) {
                 settings.jioSaavnStreamingEnabled = it
@@ -307,7 +278,6 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 checked = settings.crossfadeEnabled,
             ) {
                 settings.crossfadeEnabled = it
-                AutoMixStateHolder.setEnabled(it && settings.autoDjMixingEnabled)
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
             if (host.platform == SettingsPlatform.ANDROID) {
@@ -318,8 +288,7 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     checked = settings.autoDjMixingEnabled,
                 ) {
                     settings.autoDjMixingEnabled = it
-                    if (it && !settings.crossfadeEnabled) settings.crossfadeEnabled = true
-                    AutoMixStateHolder.setEnabled(settings.crossfadeEnabled && it)
+                    AutoMixStateHolder.setEnabled(it)
                     host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
                 }
                 switch(
@@ -329,9 +298,8 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     checked = settings.creativeTransitionsEnabled,
                 ) {
                     settings.creativeTransitionsEnabled = it
-                    if (it) {
-                        if (!settings.crossfadeEnabled) settings.crossfadeEnabled = true
-                        if (!settings.autoDjMixingEnabled) settings.autoDjMixingEnabled = true
+                    if (it && !settings.autoDjMixingEnabled) {
+                        settings.autoDjMixingEnabled = true
                         AutoMixStateHolder.setEnabled(true)
                     }
                     host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
@@ -349,7 +317,7 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     valueLabel = (reverbChoices.firstOrNull { it.id == settings.djReverbType } ?: reverbChoices.first()).label,
                     choices = reverbChoices,
                     selectedChoiceId = settings.djReverbType,
-                    enabled = settings.crossfadeEnabled && settings.autoDjMixingEnabled && settings.creativeTransitionsEnabled,
+                    enabled = settings.autoDjMixingEnabled && settings.creativeTransitionsEnabled,
                 ) { settings.djReverbType = it }
                 val delayChoices =
                     listOf(
@@ -366,7 +334,7 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     valueLabel = (delayChoices.firstOrNull { it.id == settings.djDelayType } ?: delayChoices.first()).label,
                     choices = delayChoices,
                     selectedChoiceId = settings.djDelayType,
-                    enabled = settings.crossfadeEnabled && settings.autoDjMixingEnabled && settings.creativeTransitionsEnabled,
+                    enabled = settings.autoDjMixingEnabled && settings.creativeTransitionsEnabled,
                 ) { settings.djDelayType = it }
             }
             inlineSlider(
@@ -382,7 +350,7 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 defaultValue = settings.defaultValue(settings::crossfadeDuration),
                 range = 1f..15f,
                 steps = 13,
-                enabled = settings.crossfadeEnabled,
+                enabled = settings.crossfadeEnabled || settings.autoDjMixingEnabled,
             ) {
                 settings.crossfadeDuration = it.roundToInt().toFloat()
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)

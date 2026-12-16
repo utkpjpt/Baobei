@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.design.expressive.theme.ExpressiveMiniPlayerShape
 import com.metrolist.shared.ui.utils.settled
 
@@ -78,36 +79,42 @@ fun PlayerSheetSurface(
     content: @Composable () -> Unit,
 ) {
     val container = LocalPlayerSheetContainer.current
+    val nothingUi = Settings.shared.nothingUiEnabled
     val isDark = color.luminance() < 0.5f
-    val blurBackdropActive = LiquidGlassDefaults.isBackdropBlurActive()
+    val blurBackdropActive = !nothingUi && LiquidGlassDefaults.isBackdropBlurActive()
     val glassColor =
-        if (color.alpha < 0.99f) {
-            color
-        } else {
-            color.copy(
-                alpha =
-                    when {
-                        isDark && blurBackdropActive -> LiquidGlassDefaults.DARK_BLURRED_SURFACE_ALPHA
-                        blurBackdropActive -> LiquidGlassDefaults.LIGHT_BLURRED_SURFACE_ALPHA
-                        isDark -> LiquidGlassDefaults.DARK_SURFACE_ALPHA
-                        else -> LiquidGlassDefaults.LIGHT_SURFACE_ALPHA
-                    },
-            )
+        when {
+            nothingUi -> color.copy(alpha = 1f)
+            color.alpha < 0.99f -> color
+            else ->
+                color.copy(
+                    alpha =
+                        when {
+                            isDark && blurBackdropActive -> LiquidGlassDefaults.DARK_BLURRED_SURFACE_ALPHA
+                            blurBackdropActive -> LiquidGlassDefaults.LIGHT_BLURRED_SURFACE_ALPHA
+                            isDark -> LiquidGlassDefaults.DARK_SURFACE_ALPHA
+                            else -> LiquidGlassDefaults.LIGHT_SURFACE_ALPHA
+                        },
+                )
         }
     val primaryTint = MaterialTheme.colorScheme.primary
     val glassBorder =
-        border ?: androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            brush =
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    colors =
-                        listOf(
-                            Color.White.copy(alpha = if (isDark) 0.34f else 0.72f),
-                            Color.White.copy(alpha = if (isDark) 0.08f else 0.18f),
-                            primaryTint.copy(alpha = if (isDark) 0.24f else 0.30f),
-                        ),
-                ),
-        )
+        border ?: if (nothingUi) {
+            androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        } else {
+            androidx.compose.foundation.BorderStroke(
+                width = 1.dp,
+                brush =
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        colors =
+                            listOf(
+                                Color.White.copy(alpha = if (isDark) 0.34f else 0.72f),
+                                Color.White.copy(alpha = if (isDark) 0.08f else 0.18f),
+                                primaryTint.copy(alpha = if (isDark) 0.24f else 0.30f),
+                            ),
+                    ),
+            )
+        }
     val style =
         remember(glassColor, cornerRadius, expressive, elevation, glassBorder) {
             PlayerSheetContainerStyle(glassColor, cornerRadius, expressive, elevation, glassBorder)
@@ -131,7 +138,9 @@ fun PlayerSheetSurface(
             },
         )
     val glassModifier =
-        if (container == null) {
+        if (nothingUi) {
+            surfaceModifier.nothingSolidTileReflection(shape)
+        } else if (container == null) {
             surfaceModifier.liquidGlassOverlay(shape)
         } else {
             surfaceModifier

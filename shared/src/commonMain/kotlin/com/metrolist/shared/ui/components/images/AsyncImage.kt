@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +28,8 @@ import coil3.size.Scale
 import com.metrolist.shared.ui.player.ShareMiniPlayerArtwork
 import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.utils.rememberCachedArtworkPreview
+
+val LocalArtworkSaturation = staticCompositionLocalOf { 1f }
 
 @Composable
 fun AsyncImage(
@@ -62,9 +65,10 @@ fun AsyncImage(
     val errorPainter = error.takeIf { state is AsyncImagePainter.State.Error }
     val showImage = state is AsyncImagePainter.State.Success || errorPainter != null
 
+    val effectiveSaturation = (saturation * LocalArtworkSaturation.current).coerceIn(0f, 1f)
     val saturationFilter =
-        remember(saturation) {
-            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) })
+        remember(effectiveSaturation) {
+            ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(effectiveSaturation) })
         }
 
     Box(

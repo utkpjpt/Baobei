@@ -38,7 +38,7 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFF6750A4)
+val DefaultThemeColor = Color(0xFFFFFFFF) // Nothing Monochrome
 
 // Official material-color-utilities Score fallback (Google Blue), used when the artwork has no usable colour.
 val ArtworkFallbackSeedColor = Color(0xFF4285F4)
@@ -94,10 +94,10 @@ fun MetrolistTheme(
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
+            when {
+                Settings.shared.nothingUiEnabled -> baseColorScheme.withNothingMonochromePalette(darkTheme)
+                darkTheme && pureBlack -> baseColorScheme.pureBlack()
+                else -> baseColorScheme
             }
         }
 
@@ -315,3 +315,58 @@ fun rememberArtworkSeedColor(url: String?): Color? {
     }
     return color
 }
+
+fun ColorScheme.withNothingMonochromePalette(isDark: Boolean): ColorScheme =
+    if (isDark) {
+        copy(
+            primary = Color(0xFFFFFFFF),
+            onPrimary = Color(0xFF000000),
+            primaryContainer = Color(0xFF282C2B),
+            onPrimaryContainer = Color(0xFFFFFFFF),
+            secondary = Color(0xFFEA1537),
+            onSecondary = Color(0xFFFFFFFF),
+            secondaryContainer = Color(0xFF2E1418),
+            onSecondaryContainer = Color(0xFFFFDAD9),
+            tertiary = Color(0xFFB8B8C0),
+            onTertiary = Color(0xFF000000),
+            background = Color(0xFF000000),
+            onBackground = Color(0xFFF5F5F7),
+            surface = Color(0xFF000000),
+            onSurface = Color(0xFFF5F5F7),
+            surfaceVariant = Color(0xFF1A1D1C),
+            onSurfaceVariant = Color(0xFF9A9EA0),
+            surfaceContainerLowest = Color(0xFF0A0B0B),
+            surfaceContainerLow = Color(0xFF121413),
+            surfaceContainer = Color(0xFF1A1D1C),
+            surfaceContainerHigh = Color(0xFF262A29),
+            surfaceContainerHighest = Color(0xFF343837),
+            outline = Color(0xFF3A3E3D),
+            outlineVariant = Color(0xFF2C302F),
+        )
+    } else {
+        copy(
+            primary = Color(0xFF0B0B0D),
+            onPrimary = Color(0xFFFFFFFF),
+            primaryContainer = Color(0xFFE2E2E7),
+            onPrimaryContainer = Color(0xFF0B0B0D),
+            secondary = Color(0xFFEA1537),
+            onSecondary = Color(0xFFFFFFFF),
+            secondaryContainer = Color(0xFFFCE8E9),
+            onSecondaryContainer = Color(0xFF4A090C),
+            tertiary = Color(0xFF4A4A50),
+            onTertiary = Color(0xFFFFFFFF),
+            background = Color(0xFFF3F3F5),
+            onBackground = Color(0xFF0B0B0D),
+            surface = Color(0xFFF3F3F5),
+            onSurface = Color(0xFF0B0B0D),
+            surfaceVariant = Color(0xFFE5E5EA),
+            onSurfaceVariant = Color(0xFF636369),
+            surfaceContainerLowest = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFFAFAFC),
+            surfaceContainer = Color(0xFFEBEBEF),
+            surfaceContainerHigh = Color(0xFFE2E2E7),
+            surfaceContainerHighest = Color(0xFFD6D6DD),
+            outline = Color(0xFFC8C8D0),
+            outlineVariant = Color(0xFFDADAE0),
+        )
+    }

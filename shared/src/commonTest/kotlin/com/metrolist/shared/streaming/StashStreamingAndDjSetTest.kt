@@ -8,7 +8,9 @@ import com.metrolist.shared.spotifyimport.SpotifyConnectivityManager
 import com.metrolist.shared.spotifyimport.SpotifyTotp
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import com.russhwolf.settings.MapSettings
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,13 +19,17 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalEncodingApi::class)
 class StashStreamingAndDjSetTest {
-    private val originalAddons = Settings.shared.addonsJson
-    private val originalOrder = Settings.shared.streamPlayOrderJson
+    private var previousSettings: Settings? = null
+
+    @BeforeTest
+    fun setUp() {
+        previousSettings = Settings.sharedOverrideForTest()
+        Settings.replaceSharedForTest(Settings(MapSettings()))
+    }
 
     @AfterTest
     fun restoreSettings() {
-        Settings.shared.addonsJson = originalAddons
-        Settings.shared.streamPlayOrderJson = originalOrder
+        Settings.replaceSharedForTest(previousSettings)
     }
 
     @Test
@@ -51,10 +57,10 @@ class StashStreamingAndDjSetTest {
     }
 
     @Test
-    fun defaultPlayOrderPlacesTidalFlacBeforeJioSaavnBeforeYouTube() {
+    fun defaultPlayOrderUsesStandardSourcesWithoutFlac() {
         Settings.shared.streamPlayOrderJson = ""
         assertEquals(
-            listOf(AddonRegistry.SOURCE_TIDAL, AddonRegistry.SOURCE_JIOSAAVN, AddonRegistry.SOURCE_YOUTUBE),
+            listOf(AddonRegistry.SOURCE_JIOSAAVN, AddonRegistry.SOURCE_YOUTUBE),
             AddonRegistry.loadPlayOrder(),
         )
     }
@@ -116,11 +122,11 @@ class StashStreamingAndDjSetTest {
     fun djSetOrdererCreatesConcertArcAndPreservesAllTracks() {
         val tracks =
             listOf(
-                DjSetTrackFeatures(id = "t1", bpm = 128f, energy = 0.92f, popularityScore = 100f),
-                DjSetTrackFeatures(id = "t2", bpm = 110f, energy = 0.45f, popularityScore = 40f),
-                DjSetTrackFeatures(id = "t3", bpm = 122f, energy = 0.68f, popularityScore = 70f),
-                DjSetTrackFeatures(id = "t4", bpm = 125f, energy = 0.80f, popularityScore = 80f),
-                DjSetTrackFeatures(id = "t5", bpm = 118f, energy = 0.55f, popularityScore = 60f),
+                DjSetTrackFeatures(id = "t1", energy = 0.92f),
+                DjSetTrackFeatures(id = "t2", energy = 0.45f),
+                DjSetTrackFeatures(id = "t3", energy = 0.68f),
+                DjSetTrackFeatures(id = "t4", energy = 0.80f),
+                DjSetTrackFeatures(id = "t5", energy = 0.55f),
             )
         val ordered = DjSetOrderer.order(tracks)
         assertEquals(tracks.size, ordered.size)

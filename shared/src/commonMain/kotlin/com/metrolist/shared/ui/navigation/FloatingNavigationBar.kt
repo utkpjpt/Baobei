@@ -7,6 +7,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -62,17 +63,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.nothingTactilePress
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
 import com.metrolist.shared.ui.components.LiquidGlassSurfaceBox
 import com.metrolist.shared.ui.components.elasticStretchLayerBlock
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.iosBouncePress
 import com.metrolist.shared.ui.components.rememberElasticStretch
+import com.metrolist.shared.ui.haptics.HapticEvent
+import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.utils.gooeyMelt
 
 val LocalFloatingNavBar = compositionLocalOf { false }
 
-private val FloatingBarHeight = 64.dp
+private val FloatingBarHeight = 66.dp
 private val FloatingItemHeight = 48.dp
 private val FloatingBarShadow = 6.dp
 internal val VerticalFloatingNavWidth = 68.dp
@@ -200,6 +204,8 @@ private fun <T> VerticalFloatingNavigationRail(
                 animationSpec = tween(240, easing = FastOutSlowInEasing),
                 label = "verticalSearchContent",
             )
+            val nothingUi = Settings.shared.nothingUiEnabled
+            val barShape = if (nothingUi) androidx.compose.foundation.shape.RoundedCornerShape(10.dp) else CircleShape
             Surface(
                 onClick = { onSelect(separateItem.key) },
                 interactionSource = interactionSource,
@@ -210,13 +216,13 @@ private fun <T> VerticalFloatingNavigationRail(
                         .iosBouncePress(interactionSource, pressedScale = 0.90f)
                         .then(elastic.gestureModifier)
                         .then(itemModifier(separateItem.key)),
-                shape = CircleShape,
+                shape = barShape,
                 color = Color.Transparent,
                 contentColor = content,
-                shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
+                shadowElevation = if (nothingUi || LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
             ) {
                 LiquidGlassSurfaceBox(
-                    shape = CircleShape,
+                    shape = barShape,
                     tintColor = container,
                     accentTint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
                     modifier = Modifier.fillMaxSize().then(elastic.drawModifier),
@@ -300,6 +306,7 @@ internal fun <T> FloatingNavigation(
     separateKey: T?,
     itemModifier: @Composable (T) -> Modifier,
     onBarHeightChanged: (Dp) -> Unit,
+    collapsed: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -334,6 +341,7 @@ internal fun <T> FloatingNavigation(
             onSelect = onSelect,
             separateKey = separateKey,
             itemModifier = itemModifier,
+            collapsed = collapsed,
             modifier =
                 Modifier.onSizeChanged { size ->
                     onBarHeightChanged(with(density) { size.height.toDp() })
@@ -349,17 +357,26 @@ private fun <T> FloatingNavigationBar(
     onSelect: (T) -> Unit,
     separateKey: T?,
     itemModifier: @Composable (T) -> Modifier,
+    collapsed: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = rememberMetrolistHaptics()
     val pillItems = items.filter { it.key != separateKey }
     val separateItem = items.firstOrNull { it.key == separateKey }
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val barShape = if (nothingUi) androidx.compose.foundation.shape.RoundedCornerShape(10.dp) else CircleShape
+    val barHeight by animateDpAsState(
+        targetValue = if (collapsed) 52.dp else FloatingBarHeight,
+        animationSpec = spring(dampingRatio = 0.80f, stiffness = 420f),
+        label = "floatingBarHeight",
+    )
 
     Row(
         modifier =
             modifier
                 .wrapContentWidth()
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = if (collapsed) 4.dp else 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -367,19 +384,19 @@ private fun <T> FloatingNavigationBar(
             modifier =
                 Modifier
                     .wrapContentWidth()
-                    .height(FloatingBarHeight),
-            shape = CircleShape,
+                    .height(barHeight),
+            shape = barShape,
             color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
+            shadowElevation = if (nothingUi || LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
         ) {
             LiquidGlassSurfaceBox(
-                shape = CircleShape,
+                shape = barShape,
                 tintColor = LiquidGlassDefaults.barContainerColor(),
-                modifier = Modifier.wrapContentWidth().height(FloatingBarHeight),
+                modifier = Modifier.wrapContentWidth().height(barHeight),
             ) {
                 Row(
-                    modifier = Modifier.wrapContentWidth().align(Alignment.Center).padding(horizontal = 8.dp),
+                    modifier = Modifier.wrapContentWidth().align(Alignment.Center).padding(horizontal = if (collapsed) 6.dp else 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -387,7 +404,11 @@ private fun <T> FloatingNavigationBar(
                         FloatingNavigationItem(
                             item = item,
                             selected = item.key == selectedKey,
-                            onClick = { onSelect(item.key) },
+                            collapsed = collapsed,
+                            onClick = {
+                                haptics.perform(HapticEvent.PRESS)
+                                onSelect(item.key)
+                            },
                             modifier = itemModifier(item.key),
                         )
                     }
@@ -410,18 +431,21 @@ private fun <T> FloatingNavigationBar(
                 label = "floatingSearchContent",
             )
             Surface(
-                onClick = { onSelect(separateItem.key) },
+                onClick = {
+                    haptics.perform(HapticEvent.PRESS)
+                    onSelect(separateItem.key)
+                },
                 modifier =
                     Modifier
-                        .size(FloatingBarHeight)
+                        .size(barHeight)
                         .then(itemModifier(separateItem.key)),
-                shape = CircleShape,
+                shape = barShape,
                 color = Color.Transparent,
                 contentColor = content,
-                shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
+                shadowElevation = if (nothingUi || LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarShadow,
             ) {
                 LiquidGlassSurfaceBox(
-                    shape = CircleShape,
+                    shape = barShape,
                     tintColor = container,
                     accentTint = if (selected) MaterialTheme.colorScheme.primary else Color.White,
                     modifier = Modifier.fillMaxSize(),
@@ -442,9 +466,13 @@ private fun <T> FloatingNavigationBar(
 private fun <T> FloatingNavigationItem(
     item: AdaptiveNavigationItem<T>,
     selected: Boolean,
+    collapsed: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val itemShape = if (nothingUi) androidx.compose.foundation.shape.RoundedCornerShape(8.dp) else CircleShape
+    val itemHeight = if (collapsed) 38.dp else FloatingItemHeight
     val indicator by animateColorAsState(
         if (selected) LiquidGlassDefaults.indicatorContainerColor() else Color.Transparent,
         label = "floatingItemIndicator",
@@ -456,37 +484,53 @@ private fun <T> FloatingNavigationItem(
     Row(
         modifier =
             modifier
-                .height(FloatingItemHeight)
-                .clip(CircleShape)
+                .height(itemHeight)
+                .then(if (nothingUi) Modifier.nothingTactilePress() else Modifier)
+                .clip(itemShape)
                 .background(indicator)
-                .focusOutline(CircleShape)
+                .focusOutline(itemShape)
                 .selectable(
                     selected = selected,
                     onClick = onClick,
                     role = Role.Tab,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = ripple(),
-                ).padding(horizontal = 16.dp),
+                ).padding(horizontal = if (collapsed) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
+        Icon(
+            imageVector = if (selected) item.selectedIcon else item.icon,
+            contentDescription = item.label,
+            tint = contentColor,
+            modifier = Modifier.size(if (collapsed) 20.dp else 22.dp),
+        )
+        if (nothingUi && selected) {
+            Spacer(Modifier.width(5.dp))
+            Box(
+                modifier =
+                    Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(com.metrolist.shared.ui.components.NothingRedAccent),
+            )
+        }
         AnimatedVisibility(
-            visible = selected,
-            enter = fadeIn() + expandHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
-            exit = fadeOut() + shrinkHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
+            visible = !collapsed,
+            enter = fadeIn() + expandHorizontally(spring(dampingRatio = 0.85f, stiffness = 520f)),
+            exit = fadeOut() + shrinkHorizontally(spring(dampingRatio = 0.9f, stiffness = 620f)),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(imageVector = item.selectedIcon, contentDescription = null, tint = contentColor)
                 Spacer(Modifier.width(8.dp))
+                Text(
+                    text = item.label,
+                    color = contentColor,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        Text(
-            text = item.label,
-            color = contentColor,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

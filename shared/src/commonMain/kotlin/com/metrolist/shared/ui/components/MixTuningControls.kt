@@ -141,7 +141,6 @@ fun MixTuningControlsColumn(
             checked = settings.crossfadeEnabled,
             onCheckedChange = { enabled ->
                 settings.crossfadeEnabled = enabled
-                AutoMixStateHolder.setEnabled(enabled && settings.autoDjMixingEnabled)
             },
         )
 
@@ -152,10 +151,7 @@ fun MixTuningControlsColumn(
                 checked = settings.autoDjMixingEnabled,
                 onCheckedChange = { enabled ->
                     settings.autoDjMixingEnabled = enabled
-                    if (enabled && !settings.crossfadeEnabled) {
-                        settings.crossfadeEnabled = true
-                    }
-                    AutoMixStateHolder.setEnabled(settings.crossfadeEnabled && enabled)
+                    AutoMixStateHolder.setEnabled(enabled)
                 },
             )
 
@@ -165,9 +161,8 @@ fun MixTuningControlsColumn(
                 checked = settings.creativeTransitionsEnabled,
                 onCheckedChange = { enabled ->
                     settings.creativeTransitionsEnabled = enabled
-                    if (enabled) {
-                        if (!settings.crossfadeEnabled) settings.crossfadeEnabled = true
-                        if (!settings.autoDjMixingEnabled) settings.autoDjMixingEnabled = true
+                    if (enabled && !settings.autoDjMixingEnabled) {
+                        settings.autoDjMixingEnabled = true
                         AutoMixStateHolder.setEnabled(true)
                     }
                 },
@@ -175,7 +170,7 @@ fun MixTuningControlsColumn(
         }
 
         if (showSliders) {
-            if (settings.crossfadeEnabled) {
+            if (settings.crossfadeEnabled || settings.autoDjMixingEnabled) {
                 val secondsCount = settings.crossfadeDuration.roundToInt().coerceIn(1, 15)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(

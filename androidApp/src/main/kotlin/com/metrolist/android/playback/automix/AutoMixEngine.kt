@@ -72,7 +72,7 @@ class AutoMixEngine(context: Context) {
     private var nextTrackId: String? = null
 
     val isEnabled: Boolean
-        get() = Settings.shared.crossfadeEnabled && Settings.shared.autoDjMixingEnabled
+        get() = Settings.shared.autoDjMixingEnabled
 
     val isCreativeEnabled: Boolean
         get() = isEnabled && Settings.shared.creativeTransitionsEnabled
@@ -82,7 +82,7 @@ class AutoMixEngine(context: Context) {
         analyzer =
             TrackAnalyzerAudioProcessor(
                 onAnalysisReady = { onAnalyzerCompleted(analyzer) },
-                analysisEnabled = { Settings.shared.crossfadeEnabled },
+                analysisEnabled = { Settings.shared.autoDjMixingEnabled },
             )
         return PlayerAutoMixChain(
             analyzer = analyzer,

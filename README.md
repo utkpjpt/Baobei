@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/baobei-banner.png" alt="Baobei — Liquid Glass Music Player" width="100%" />
+<img src="assets/baobei-banner.png" alt="Baobei — Future Design & Matrix Dotted Music Player" width="100%" />
 
 <br /><br />
 
@@ -8,24 +8,25 @@
 
 <h1>Baobei</h1>
 
-<p><strong>A Liquid Glass music player for Android with smooth Melt transitions, an offline &amp; live Auto-Mix DJ engine, AI DJ Mix generation, and instant Spotify / Apple Music playlist import.</strong></p>
+<p><strong>A Future Design &amp; Matrix Dotted music player for Android featuring monochrome dot-matrix telemetry, interactive dotted scrubbing, Vinyl Disc &amp; Cassette player views, an offline &amp; live Auto-Mix DJ engine, AI DJ Mix generation, and universal playlist import.</strong></p>
 
 <p>
   <a href="https://github.com/utkpjpt/Baobei/releases/latest">
-    <img src="https://img.shields.io/github/v/release/utkpjpt/Baobei?style=for-the-badge&color=8ab4f8&labelColor=0d1117" alt="Latest release" />
+    <img src="https://img.shields.io/github/v/release/utkpjpt/Baobei?style=for-the-badge&color=ea1537&labelColor=0d1117" alt="Latest release" />
   </a>
   <a href="https://github.com/utkpjpt/Baobei/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/utkpjpt/Baobei?style=for-the-badge&color=a8c7fa&labelColor=0d1117" alt="GPL-3.0 License" />
+    <img src="https://img.shields.io/github/license/utkpjpt/Baobei?style=for-the-badge&color=e5e5e5&labelColor=0d1117" alt="GPL-3.0 License" />
   </a>
   <a href="https://github.com/utkpjpt/Baobei/releases">
-    <img src="https://img.shields.io/github/downloads/utkpjpt/Baobei/total?style=for-the-badge&color=c58af9&labelColor=0d1117" alt="Total downloads" />
+    <img src="https://img.shields.io/github/downloads/utkpjpt/Baobei/total?style=for-the-badge&color=8e9492&labelColor=0d1117" alt="Total downloads" />
   </a>
 </p>
 
 <p>
+  <a href="#changelog-v214">Changelog</a> ·
   <a href="#download">Download APK</a> ·
   <a href="#features">Features</a> ·
-  <a href="#liquid-glass--performance">Liquid Glass &amp; 120 Hz</a> ·
+  <a href="#future-design--matrix-dotted-ui">Future Design</a> ·
   <a href="#auto-mix-dj-engine">Auto-Mix DJ</a> ·
   <a href="#build-from-source">Build from Source</a>
 </p>
@@ -34,14 +35,24 @@
 
 ---
 
+## Changelog (v2.1.4)
+
+- **Future Design & Matrix Dotted Design** — Rebuilt monochrome obsidian palette (`#1A1D1C`), signature red accent (`#EA1537`), translucent gradient dot-matrix canvas across every screen, and `Ndot 57 Aligned` dot-matrix display typography.
+- **New Dot-Matrix `B.` Icon Repo-Wide** — Updated adaptive launcher icon, splash graphic, Play Store asset, desktop icons, iOS icon, and README banner.
+- **Interactive Dotted Scrubber & Stereo Telemetry** — Tap or drag directly on the dotted progress track to scrub smoothly, with `NOW PLAYING` header and live `AUDIO // STEREO` telemetry.
+- **Square / Vinyl Disc / Vintage Cassette Artwork** — Switch between clean Square artwork, spinning Vinyl Disc, and animated analog Cassette tape on the full Player.
+- **Compact 2x2 Home Grid & Unified Top Bar** — Clean 2x2 Home Speed Dial cards, de-cluttered discovery feed, solid monochrome MiniPlayer, and squarish bottom dock with active red dot.
+- **Monochrome Library & Squarish Settings Boxes** — Monochrome cover treatment across Library, crisp heart Liked Songs icon, shiny Baobei Wrapped badge, dot-matrix Artist/Album/Playlist headers, and 2-column oversized-icon Settings tiles.
+- **Lighter CPU / GPU Overhead** — Removed heavy glass blur and bounds morphing passes for responsive `120 Hz+` scrolling and R8-optimized release APKs.
+
+---
+
 ## Features
 
-- **Liquid Glass Interface** — Real-time hardware-accelerated GPU blur across navigation bars, top bars, MiniPlayer, and modal player sheets, with live adjustable intensity (`0–80`, calibrated at `43`) and specular glass borders.
-- **Force 120 Hz & GPU Composition** — Built-in toggle in `Settings → Appearance` and quick Mix controls to lock supported displays up to `120 Hz` and enforce `FLAG_HARDWARE_ACCELERATED` GPU rendering for jitter-free scrolling.
-- **Smooth Melt Transitions** — Organic radial melt artwork transitions and reactive glow across the full player and MiniPlayer.
-- **Auto-Mix DJ Engine (Offline & Live)** — Real-time and offline BPM beat-matching, Camelot harmonic key alignment, phrase-aware transition cueing, smooth bass-swap EQ curves, and gapless audio scheduling with zero cracks or dead air.
-- **Creative Tuning FX** — Toggleable beat-locked effects including Stereo / Ping-Pong / Warm Tape / Filtered sync delay, Room / Plate / Hall reverb blooms, echo freeze, pitch blends, tape stops, and bass drops.
-- **AI DJ Mix Generator** — Prompt-based playlist and mix builder anchored right above Shuffle for flexible natural-language mood, genre, tempo, and vibe prompts.
+- **Future Design & Matrix Dotted UI** — App-wide translucent dot-matrix gradient backdrop, crisp squarish tiles with subtle edge sheen, rolling tabular timers, and hardware-accelerated high-refresh-rate motion.
+- **Auto-Mix DJ Engine (Offline & Live)** — Real-time and offline BPM beat-matching, Camelot harmonic key alignment, elemental stem mixing, phrase-aware transition cueing, and gapless audio scheduling.
+- **Creative Tuning FX** — Toggleable beat-locked effects including Stereo / Ping-Pong / Warm Tape / Filtered sync delay, Room / Plate / Hall reverb blooms, echo freeze, tape stops, and bass drops.
+- **AI DJ Mix Generator** — Prompt-based playlist and concert mix builder for natural-language mood, genre, tempo, and vibe prompts.
 - **Spotify, Apple Music & Universal Import** — Paste playlist links directly from Spotify, Apple Music, YouTube, Deezer, Tidal, or Amazon Music to bring your libraries into Baobei.
 - **Private App-Internal Storage** — Downloaded songs and album artwork are stored cleanly inside Baobei so they never clutter your device photo gallery or media scanner.
 - **Ad-Free YouTube Music Streaming** — Stream tracks and music videos with or without signing in, complete with synced lyrics (translations & romanization), offline caching, audio normalization, equalizer, Shazam recognition, Last.fm / ListenBrainz scrobbling, Listen Together, Android Auto, and Google Cast / DLNA support.
@@ -49,15 +60,14 @@
 
 ---
 
-## Liquid Glass & Performance
+## Future Design & Matrix Dotted UI
 
-Baobei renders frosted Liquid Glass surfaces using a shared downsampled `GraphicsLayer` backdrop pass on the GPU `RenderThread`, avoiding redundant CPU blur work while updating smoothly behind scrollable feeds:
-
-| Control | Location | Behavior |
-| --- | --- | --- |
-| **Liquid Glass blur** | `Settings → Appearance` & Quick Mix sheet | Adjusts backdrop blur intensity (`0–80`, default `43`) in real time |
-| **Force 120 Hz & GPU composition** | `Settings → Appearance` & Quick Mix sheet | Enforces hardware GPU window composition and requests `120 Hz` / max refresh rate |
-| **MiniPlayer & Navigation Glass** | App-wide | Frosted backdrop refraction on both floating pills and docked navigation bars |
+| Element | Design Highlight |
+| --- | --- |
+| **Dot-Matrix Backdrop** | Monochrome gradient dot-matrix canvas rendered efficiently across Home, Search, Library, Player, and Settings |
+| **Player Presentation** | `NOW PLAYING` header, `AUDIO // STEREO` badge, interactive dotted seek bar, and `SQUARE / DISC / TAPE` artwork toggle |
+| **Navigation & MiniPlayer** | Unified squarish top bar, compact squarish bottom dock, and solid obsidian/ivory MiniPlayer with `#EA1537` progress track |
+| **Library & Settings** | Monochrome Library cards, crisp heart Liked Songs silhouette, shiny Wrapped highlight, and bold squarish Settings category tiles |
 
 ---
 
@@ -66,17 +76,17 @@ Baobei renders frosted Liquid Glass surfaces using a shared downsampled `Graphic
 | Mode / Toggle | Description |
 | --- | --- |
 | **Crossfade** | Smooth overlapping transitions (`1–15s`) with calibrated gain curves |
-| **Auto-Mix** | Beat-matched offline & live BPM tempo sync, Camelot harmonic alignment, and bass swap |
+| **Auto-Mix** | Beat-matched offline & live BPM tempo sync, Camelot harmonic alignment, and elemental stem/bass swap |
 | **Creative Tuning** | Beat-locked sync delay (`Auto`, `Stereo`, `Ping-Pong`, `Warm Tape`, `Filtered Echo`, `Slapback`) and reverb blooms (`Auto`, `Room`, `Plate`, `Hall`) |
 
 ---
 
 ## Download
 
-Baobei publishes 64-bit (`arm64-v8a`) Android release APKs (`com.baobei.music`, Android 7.0+ / API 24+):
+Baobei publishes 64-bit (`arm64-v8a`) R8-optimized Android release APKs (`com.baobei.music`, Android 7.0+ / API 24+):
 
 1. Open the [**Latest Baobei Release**](https://github.com/utkpjpt/Baobei/releases/latest) on GitHub.
-2. Download **`Baobei-v2.1.3.apk`** (or the newest versioned APK).
+2. Download **`Baobei-v2.1.4.apk`** (or the newest versioned APK).
 3. Install the APK on your Android device — future versions can update directly from **Settings → Updates** inside Baobei.
 
 > **Installation note:** See [Android install guide](docs/install/android.md) if you need help enabling unknown app sources or configuring Android Auto.
@@ -99,10 +109,10 @@ On Windows PowerShell:
 .\gradlew.bat :androidApp:assembleRelease --no-daemon --console=plain
 ```
 
-Run the Auto-Mix engine unit tests:
+Run the unit tests:
 
 ```sh
-./gradlew :androidApp:testDebugUnitTest --tests "*AutoMix*"
+./gradlew :shared:testAndroidHostTest
 ```
 
 ---

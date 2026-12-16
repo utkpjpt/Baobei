@@ -331,6 +331,7 @@ import com.metrolist.shared.ui.components.DynamicNotificationPill
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
 import com.metrolist.shared.ui.components.LocalLiquidGlassBackdrop
+import com.metrolist.shared.ui.components.NothingDotMatrixCanvas
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
@@ -1141,6 +1142,9 @@ fun MetrolistApp(
                             },
                         ),
                 ) {
+                    if (Settings.shared.nothingUiEnabled) {
+                        NothingDotMatrixCanvas(modifier = Modifier.fillMaxSize())
+                    }
                     val maxHeight = this.maxHeight
 
                     val playerBottomSheetState =
@@ -1684,33 +1688,38 @@ fun MetrolistApp(
                                                         actions = topBarActions,
                                                     )
                                                 } else {
-                                                    TopAppBar(
-                                                        expandedHeight = TabTopBarHeight,
-                                                        navigationIcon = {
-                                                        },
-                                                        title = topBarTitle,
-                                                        subtitle = topBarSubtitle,
-                                                        actions = topBarActions,
-                                                        scrollBehavior = topAppBarScrollBehavior,
-                                                        colors =
-                                                            TopAppBarDefaults.topAppBarColors(
-                                                                containerColor =
+                                                    com.metrolist.shared.ui.components.LiquidGlassSurfaceBox(
+                                                        shape = androidx.compose.ui.graphics.RectangleShape,
+                                                        tintColor =
+                                                            com.metrolist.shared.ui.components.LiquidGlassDefaults.barContainerColor(
+                                                                base =
                                                                     if (pureBlack) {
                                                                         Color.Black
                                                                     } else {
                                                                         MaterialTheme.colorScheme.surfaceContainer
                                                                     },
-                                                                scrolledContainerColor =
-                                                                    if (pureBlack) {
-                                                                        Color.Black
-                                                                    } else {
-                                                                        MaterialTheme.colorScheme.surfaceContainer
-                                                                    },
-                                                                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                                                                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                             ),
-                                                    )
+                                                        borderWidth = 0.dp,
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    ) {
+                                                        TopAppBar(
+                                                            expandedHeight = TabTopBarHeight,
+                                                            navigationIcon = {
+                                                            },
+                                                            title = topBarTitle,
+                                                            subtitle = topBarSubtitle,
+                                                            actions = topBarActions,
+                                                            scrollBehavior = topAppBarScrollBehavior,
+                                                            colors =
+                                                                TopAppBarDefaults.topAppBarColors(
+                                                                    containerColor = Color.Transparent,
+                                                                    scrolledContainerColor = Color.Transparent,
+                                                                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                                                                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                ),
+                                                        )
+                                                    }
                                                 }
                                             }
                                         },

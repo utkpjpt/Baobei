@@ -5874,8 +5874,8 @@
     <string name="automix_delay_slapback">Slapback</string>
     <string name="import_quick_link">Paste playlist link</string>
     <string name="import_quick_link_desc">Instant import from any Spotify, Apple Music, YouTube, Deezer, Tidal, or Amazon URL</string>
-    <string name="force_120hz">Force 120 Hz &amp; GPU composition</string>
-    <string name="force_120hz_desc">Lock display to highest refresh rate (up to 120 Hz) and enforce GPU hardware rendering</string>
+    <string name="force_120hz">Force max refresh rate (144 Hz)</string>
+    <string name="force_120hz_desc">Lock display to its highest supported refresh rate (up to 144 Hz+) with hardware GPU rendering</string>
     <string name="about_dedication">For my loved ones.</string>
     <string name="player_type_apple">Melora Pill</string>
     <string name="appearance_vertical_navigation">Vertical navigation</string>
@@ -5928,4 +5928,10 @@
     <string name="support_upi_copy">Copy UPI ID</string>
     <string name="support_upi_copied">UPI ID copied: %1$s</string>
     <string name="support_upi_no_app">No UPI app found on this device. UPI ID copied instead.</string>
+    <string name="force_flac_only">Force FLAC Only</string>
+    <string name="force_flac_only_desc">Strictly stream lossless FLAC only (no JioSaavn or YouTube Music fallback)</string>
+    <string name="acrylic_design">Acrylic UI design</string>
+    <string name="acrylic_design_desc">Apply frosted acrylic blur and layered glass luminance across cards, bars, and sheets</string>
+    <string name="archive_player_design">Player design (ArchiveTune)</string>
+    <string name="archive_slider_style">Playback slider style</string>
 </resources>

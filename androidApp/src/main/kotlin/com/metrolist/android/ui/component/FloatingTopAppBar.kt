@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.metrolist.shared.settings.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -41,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
 import com.metrolist.shared.ui.components.LiquidGlassSurfaceBox
 import com.metrolist.shared.ui.components.liquidGlassBackground
+import com.metrolist.shared.ui.haptics.HapticEvent
+import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 
 private val FloatingBarElementSize = 48.dp
 private val FloatingBarElementShadow = 4.dp
@@ -48,19 +52,27 @@ private val FloatingBarElementShadow = 4.dp
 /** Modifier that makes any 48dp action (such as the account button) look like a floating circle. */
 @Composable
 fun Modifier.floatingBarCircle(): Modifier {
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val shape = if (nothingUi) RoundedCornerShape(8.dp) else CircleShape
     val glassBlurActive = LiquidGlassDefaults.isBackdropBlurActive()
     return this
-        .size(FloatingBarElementSize)
-        .then(if (glassBlurActive) Modifier else Modifier.shadow(FloatingBarElementShadow, CircleShape))
-        .liquidGlassBackground(
-            shape = CircleShape,
-            baseColor = LiquidGlassDefaults.barContainerColor(base = MaterialTheme.colorScheme.surfaceContainerHigh),
+        .size(if (nothingUi) 40.dp else FloatingBarElementSize)
+        .then(if (nothingUi || glassBlurActive) Modifier else Modifier.shadow(FloatingBarElementShadow, shape))
+        .then(
+            if (nothingUi) {
+                Modifier
+            } else {
+                Modifier.liquidGlassBackground(
+                    shape = shape,
+                    baseColor = LiquidGlassDefaults.barContainerColor(),
+                )
+            },
         )
 }
 
 /**
  * Icon button used by the top bar. Renders as a plain [IconButton] in the classic top bar,
- * and as a separate floating circle in the floating top bar.
+ * and inside the combined bar in Nothing/monochrome mode.
  */
 @Composable
 fun TopBarIconButton(
@@ -69,22 +81,28 @@ fun TopBarIconButton(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    if (floating) {
+    val haptics = rememberMetrolistHaptics()
+    val nothingUi = Settings.shared.nothingUiEnabled
+    if (floating && !nothingUi) {
+        val shape = CircleShape
         val glassBlurActive = LiquidGlassDefaults.isBackdropBlurActive()
         Surface(
-            onClick = onClick,
+            onClick = {
+                haptics.perform(HapticEvent.PRESS)
+                onClick()
+            },
             modifier =
                 modifier
                     .size(FloatingBarElementSize)
-                    .then(if (glassBlurActive) Modifier else Modifier.shadow(FloatingBarElementShadow, CircleShape)),
-            shape = CircleShape,
+                    .then(if (glassBlurActive) Modifier else Modifier.shadow(FloatingBarElementShadow, shape)),
+            shape = shape,
             color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             shadowElevation = 0.dp,
         ) {
             LiquidGlassSurfaceBox(
-                shape = CircleShape,
-                tintColor = LiquidGlassDefaults.barContainerColor(base = MaterialTheme.colorScheme.surfaceContainerHigh),
+                shape = shape,
+                tintColor = LiquidGlassDefaults.barContainerColor(),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -94,8 +112,11 @@ fun TopBarIconButton(
         }
     } else {
         IconButton(
-            onClick = onClick,
-            modifier = modifier,
+            onClick = {
+                haptics.perform(HapticEvent.PRESS)
+                onClick()
+            },
+            modifier = if (nothingUi && floating) modifier.size(40.dp) else modifier,
             shapes = IconButtonDefaults.shapes(),
             content = content,
         )
@@ -103,8 +124,8 @@ fun TopBarIconButton(
 }
 
 /**
- * Floating top bar: a rounded title pill followed by separate circular action buttons,
- * all floating above the content.
+ * Top bar: unified single squarish translucent bar in Nothing/monochrome mode,
+ * or floating title pill + circular action buttons otherwise.
  */
 @Composable
 fun FloatingTopAppBar(
@@ -113,6 +134,7 @@ fun FloatingTopAppBar(
     subtitle: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit,
 ) {
+    val nothingUi = Settings.shared.nothingUiEnabled
     Row(
         modifier =
             modifier
@@ -122,33 +144,41 @@ fun FloatingTopAppBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val barShape = if (nothingUi) RoundedCornerShape(8.dp) else CircleShape
         Surface(
             modifier =
                 Modifier
                     .weight(1f)
-                    .height(FloatingBarElementSize),
-            shape = CircleShape,
+                    .height(if (nothingUi) 52.dp else FloatingBarElementSize),
+            shape = barShape,
             color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = if (LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarElementShadow,
+            shadowElevation = if (nothingUi || LiquidGlassDefaults.isBackdropBlurActive()) 0.dp else FloatingBarElementShadow,
         ) {
             LiquidGlassSurfaceBox(
-                shape = CircleShape,
-                tintColor = LiquidGlassDefaults.barContainerColor(base = MaterialTheme.colorScheme.surfaceContainerHigh),
+                shape = barShape,
+                tintColor = LiquidGlassDefaults.barContainerColor(),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(start = 18.dp, end = if (nothingUi) 8.dp else 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     title()
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                        // The pill has a fixed height, so the subtitle takes only the space left after the title.
-                        Row(modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) { subtitle() }
+                        Row(modifier = Modifier.weight(1f, fill = true).padding(start = 8.dp)) { subtitle() }
+                    }
+                    if (nothingUi) {
+                        actions()
                     }
                 }
             }
         }
-        actions()
+        if (!nothingUi) {
+            actions()
+        }
     }
 }

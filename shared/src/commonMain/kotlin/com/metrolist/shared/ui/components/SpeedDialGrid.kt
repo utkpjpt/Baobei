@@ -358,7 +358,8 @@ private fun SpeedDialPageIndicator(pagerState: PagerState) {
     ) {
         val pageCount = pagerState.pageCount
         val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-        val activeColor = MaterialTheme.colorScheme.primary
+        val activeColor =
+            if (Settings.shared.nothingUiEnabled) NothingRedAccent else MaterialTheme.colorScheme.primary
         Canvas(Modifier.size(width = 12.dp * pageCount - 6.dp, height = 6.dp)) {
             val dot = size.height
             val pitch = dot * 2
@@ -396,11 +397,18 @@ fun SpeedDialGridItem(
     val displayItem = if (item is PlaylistItem) localizedBuiltinPlaylist(item) else item
     val multilineSongTitle = item is SongItem && !item.isPodcast && Settings.shared.multilineSongTitles
     var captionHeightPx by remember { mutableIntStateOf(0) }
-    val shape = RoundedCornerShape(uiEnhanced(ThumbnailCornerRadius, 12.dp))
+    val nothingUi = Settings.shared.nothingUiEnabled
+    val shape =
+        if (nothingUi) {
+            RoundedCornerShape(6.dp)
+        } else {
+            RoundedCornerShape(uiEnhanced(ThumbnailCornerRadius, 12.dp))
+        }
     val artworkShape =
-        when (item) {
-            is ArtistItem -> artistArtworkShape(item.id)
-            is PodcastItem -> CircleShape
+        when {
+            nothingUi -> shape
+            item is ArtistItem -> artistArtworkShape(item.id)
+            item is PodcastItem -> CircleShape
             else -> shape
         }
     val profileContentDescription =
@@ -412,9 +420,11 @@ fun SpeedDialGridItem(
     Box(
         modifier =
             modifier
+                .then(if (nothingUi) Modifier.nothingTactilePress(pressedScaleX = 0.96f, pressedScaleY = 1.01f) else Modifier)
                 .navigationPopupSource(shape)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.38f }
                 .clip(shape)
+                .then(if (nothingUi) Modifier.nothingSolidTileReflection(shape = shape) else Modifier)
                 .focusedItemBorder(shape)
                 .onPreviewKeyEvent { event ->
                     if (enabled && event.type == KeyEventType.KeyDown &&
