@@ -23,7 +23,7 @@
 </p>
 
 <p>
-  <a href="#changelog-v214">Changelog</a> ·
+  <a href="#changelog-v215">Changelog</a> ·
   <a href="#download">Download APK</a> ·
   <a href="#features">Features</a> ·
   <a href="#future-design--matrix-dotted-ui">Future Design</a> ·
@@ -34,6 +34,13 @@
 </div>
 
 ---
+
+## Changelog (v2.1.5)
+
+- **Layer-on-Layer Dot-Matrix Mesh & 3D Depth** — Added crisp dot-matrix gradient overlays and hardware 3D tactile tilt across the MiniPlayer, Top Bar, Bottom Navigation Bar, cards, and list rows, plus a gradient dot-matrix sheet behind song lists.
+- **Light-Grey Light Mode** — Replaced pure white Light Mode surfaces with refined light-grey tones paired with contrasting grey dot-matrix meshes.
+- **Geist Dot-Matrix Default Typography** — Made `Ndot 57 Aligned` (`Geist`) the default display font style across Android and Desktop.
+- **Analog Dial & Art Blend Stretch Player Modes** — Added the rotary 60-tick `Analog Dial` frame and `Art Blend Stretch` (dual stretched artwork + `Overlay` / `Softlight` gradient blend + dot-matrix mesh) to the full Player.
 
 ## Changelog (v2.1.4)
 
@@ -86,7 +93,7 @@
 Baobei publishes 64-bit (`arm64-v8a`) R8-optimized Android release APKs (`com.baobei.music`, Android 7.0+ / API 24+):
 
 1. Open the [**Latest Baobei Release**](https://github.com/utkpjpt/Baobei/releases/latest) on GitHub.
-2. Download **`Baobei-v2.1.4.apk`** (or the newest versioned APK).
+2. Download **`Baobei-v2.1.5.apk`** (or the newest versioned APK).
 3. Install the APK on your Android device — future versions can update directly from **Settings → Updates** inside Baobei.
 
 > **Installation note:** See [Android install guide](docs/install/android.md) if you need help enabling unknown app sources or configuring Android Auto.

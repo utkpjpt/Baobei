@@ -1,3 +1,14 @@
+---v2.1.5
+# Matrix Dotted Mesh UI, Analog Dial & Art Blend Stretch
+Baobei v2.1.5 expands the **Future Design & Matrix Dotted Design** with layered 3D mesh depth across every element, light-grey Light Mode textures, Geist dot-matrix default typography, and two new full-player visual modes.
+
+## Highlights
+- **Dot-Matrix Mesh Everywhere (Layer-on-Layer 3D Depth)** — Added crisp dot-matrix gradient overlays and hardware-accelerated `matrix3dTactileTile` perspective tilt across the MiniPlayer, Top Bar, Bottom Navigation Bar, cards, library tiles, and grouped list rows.
+- **Gradient Matrix Sheet Behind Song Lists** — Added a subtle vertical gradient dot-matrix sheet behind scrollable song queues and track lists.
+- **Light-Grey Light Mode** — Replaced bright white Light Mode surfaces with refined light-grey tones (`#E0E0E6` / `#DDDDE4`) paired with contrasting light-grey dot-matrix meshes.
+- **Geist Dot-Matrix Default Font** — Set `Ndot 57 Aligned` (`Geist`) as the default display/header typography style across Android and Desktop, with clean selection and reset controls in Font Settings.
+- **Analog Dial & Art Blend Stretch Player Styles** — Added `Analog Dial` (theme-aware 270-degree 60-tick rotary bezel with sweeping needle) and `Art Blend Stretch` (dual stretched artwork layers with Photoshop-style `Overlay` & `Softlight` gradient blending and top dot-matrix mesh).
+
 ---v2.1.4
 # Future Design & Matrix Dotted Design
 Baobei v2.1.4 introduces a completely rebuilt **Future Design & Matrix Dotted Design** language inspired by monochrome industrial hardware and dot-matrix telemetry.
