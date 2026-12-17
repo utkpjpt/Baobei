@@ -102,9 +102,10 @@ fun Modifier.nothingStaggerAppear(
         val progress = remember { Animatable(0f) }
         LaunchedEffect(Unit) {
             val delay = index.coerceIn(0, 6) * staggerMs
+            kotlinx.coroutines.delay(delay.toLong())
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 210, delayMillis = delay, easing = FastOutSlowInEasing),
+                animationSpec = spring(dampingRatio = 0.58f, stiffness = Spring.StiffnessMediumLow),
             )
         }
         graphicsLayer {
@@ -136,22 +137,28 @@ fun Modifier.nothingTactilePress(
                 while (true) {
                     awaitFirstDown(requireUnconsumed = false)
                     scope.launch {
-                        scaleXAnim.animateTo(pressedScaleX, spring(stiffness = Spring.StiffnessHigh))
+                        scaleXAnim.animateTo(
+                            pressedScaleX,
+                            spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium),
+                        )
                     }
                     scope.launch {
-                        scaleYAnim.animateTo(pressedScaleY, spring(stiffness = Spring.StiffnessHigh))
+                        scaleYAnim.animateTo(
+                            pressedScaleY,
+                            spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium),
+                        )
                     }
                     waitForUpOrCancellation()
                     scope.launch {
                         scaleXAnim.animateTo(
                             1f,
-                            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                            spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow),
                         )
                     }
                     scope.launch {
                         scaleYAnim.animateTo(
                             1f,
-                            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                            spring(dampingRatio = 0.42f, stiffness = Spring.StiffnessMediumLow),
                         )
                     }
                 }

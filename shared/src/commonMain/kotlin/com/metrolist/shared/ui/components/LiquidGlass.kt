@@ -238,28 +238,30 @@ fun LiquidGlassSurfaceBox(
                         val strokePx = borderWidth.toPx()
                         val diagEnd = Offset(size.width, size.height)
 
-        val topSheenAlpha = (if (isDark) 0.12f else 0.22f) * sheenIntensity
-        val midSheenAlpha = (if (isDark) 0.02f else 0.06f) * sheenIntensity
-        val bottomAccentAlpha = (if (isDark) 0.08f else 0.10f) * sheenIntensity
+        val topSheenAlpha = (if (isDark) 0.24f else 0.54f) * sheenIntensity
+        val midSheenAlpha = (if (isDark) 0.05f else 0.14f) * sheenIntensity
+        val bottomAccentAlpha = (if (isDark) 0.16f else 0.20f) * sheenIntensity
 
+        val rustRefraction = if (isDark) Color(0xFFFFD6BF) else Color(0xFFFFEDE2)
         val sheenBrush =
             Brush.linearGradient(
                 0f to highlightColor.copy(alpha = topSheenAlpha),
-                0.46f to highlightColor.copy(alpha = midSheenAlpha),
+                0.28f to rustRefraction.copy(alpha = midSheenAlpha * 1.4f),
+                0.56f to Color.Transparent,
                 1f to accentTint.copy(alpha = bottomAccentAlpha),
                 start = Offset.Zero,
                 end = diagEnd,
             )
 
-        val rimTopAlpha = if (isDark) 0.34f else 0.72f
-        val rimMidAlpha = if (isDark) 0.08f else 0.18f
-        val rimBottomAlpha = if (isDark) 0.22f else 0.28f
+        val rimTopAlpha = if (isDark) 0.52f else 0.86f
+        val rimMidAlpha = if (isDark) 0.14f else 0.26f
+        val rimBottomAlpha = if (isDark) 0.34f else 0.42f
 
         val rimBrush =
             Brush.linearGradient(
                 0f to highlightColor.copy(alpha = rimTopAlpha),
-                0.5f to if (isDark) highlightColor.copy(alpha = rimMidAlpha) else Color.Black.copy(alpha = 0.08f),
-                1f to if (isDark) accentTint.copy(alpha = rimBottomAlpha) else Color.Black.copy(alpha = 0.12f),
+                0.42f to rustRefraction.copy(alpha = rimMidAlpha),
+                1f to if (isDark) accentTint.copy(alpha = rimBottomAlpha) else Color.Black.copy(alpha = 0.14f),
                 start = Offset.Zero,
                 end = diagEnd,
             )
@@ -322,14 +324,14 @@ private fun DrawScope.drawBlurredRegionWithLayer(
  * [LocalLiquidGlassBackdrop] host is active (default intensity 43).
  */
 object LiquidGlassDefaults {
-    const val DARK_SURFACE_ALPHA = 0.62f
-    const val LIGHT_SURFACE_ALPHA = 0.86f
+    const val DARK_SURFACE_ALPHA = 0.72f
+    const val LIGHT_SURFACE_ALPHA = 0.84f
     const val DARK_BLURRED_SURFACE_ALPHA = 0.44f
     const val LIGHT_BLURRED_SURFACE_ALPHA = 0.72f
-    const val DARK_CARD_ALPHA = 0.58f
-    const val LIGHT_CARD_ALPHA = 0.84f
-    const val DARK_CONTROL_ALPHA = 0.46f
-    const val LIGHT_CONTROL_ALPHA = 0.78f
+    const val DARK_CARD_ALPHA = 0.84f
+    const val LIGHT_CARD_ALPHA = 0.88f
+    const val DARK_CONTROL_ALPHA = 0.58f
+    const val LIGHT_CONTROL_ALPHA = 0.80f
 
     @Composable
     fun isDarkTheme(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -428,27 +430,29 @@ fun Modifier.liquidGlassOverlay(
         val strokePx = borderWidth.toPx()
         val diagEnd = Offset(size.width, size.height)
 
-        val topSheenAlpha = (if (isDark) 0.11f else 0.34f) * sheenIntensity
-        val midSheenAlpha = (if (isDark) 0.02f else 0.08f) * sheenIntensity
-        val bottomAccentAlpha = (if (isDark) 0.07f else 0.10f) * sheenIntensity
+        val topSheenAlpha = (if (isDark) 0.22f else 0.50f) * sheenIntensity
+        val midSheenAlpha = (if (isDark) 0.05f else 0.14f) * sheenIntensity
+        val bottomAccentAlpha = (if (isDark) 0.15f else 0.18f) * sheenIntensity
 
+        val rustRefraction = if (isDark) Color(0xFFFFD6BF) else Color(0xFFFFEDE2)
         val sheenBrush =
             Brush.linearGradient(
                 0f to highlightColor.copy(alpha = topSheenAlpha),
-                0.48f to highlightColor.copy(alpha = midSheenAlpha),
+                0.32f to rustRefraction.copy(alpha = midSheenAlpha * 1.4f),
+                0.62f to Color.Transparent,
                 1f to accentTint.copy(alpha = bottomAccentAlpha),
                 start = Offset.Zero,
                 end = diagEnd,
             )
 
-        val rimTopAlpha = if (isDark) 0.32f else 0.72f
-        val rimMidAlpha = if (isDark) 0.07f else 0.18f
-        val rimBottomAlpha = if (isDark) 0.20f else 0.28f
+        val rimTopAlpha = if (isDark) 0.48f else 0.84f
+        val rimMidAlpha = if (isDark) 0.12f else 0.24f
+        val rimBottomAlpha = if (isDark) 0.30f else 0.38f
 
         val rimBrush =
             Brush.linearGradient(
                 0f to highlightColor.copy(alpha = rimTopAlpha),
-                0.5f to highlightColor.copy(alpha = rimMidAlpha),
+                0.45f to rustRefraction.copy(alpha = rimMidAlpha),
                 1f to accentTint.copy(alpha = rimBottomAlpha),
                 start = Offset.Zero,
                 end = diagEnd,

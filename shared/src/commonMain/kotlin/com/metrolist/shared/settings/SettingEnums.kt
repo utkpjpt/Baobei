@@ -133,6 +133,7 @@ enum class FontOption {
     MAPLE_MONO,
     CUSTOM,
     GEIST,
+    SF_PRO,
 }
 
 enum class AnimatedCoverResolution {

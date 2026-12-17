@@ -47,8 +47,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -83,6 +85,9 @@ import com.metrolist.shared.generated.resources.menu_history
 import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.generated.resources.switch_youtube_channel
+import com.metrolist.shared.spotifyimport.SpotifyConnectivityManager
+import com.metrolist.shared.generated.resources.spotify_connect_webview
+import com.metrolist.shared.generated.resources.spotify_connected_as
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -265,7 +270,7 @@ internal fun AccountMenuContent(
             )
             val tokenInteraction = remember { MutableInteractionSource() }
             val tokenPressed by tokenInteraction.collectIsPressedAsState()
-            val tokenShape = segmentedGroupShape(isFirst = false, isLast = true, pressed = tokenPressed)
+            val tokenShape = segmentedGroupShape(isFirst = false, isLast = false, pressed = tokenPressed)
             Row(
                 modifier =
                     Modifier
@@ -292,6 +297,44 @@ internal fun AccountMenuContent(
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colorScheme.onSurfaceVariant,
+                )
+            }
+            val spotifyState by SpotifyConnectivityManager.state.collectAsState()
+            val spotifyInteraction = remember { MutableInteractionSource() }
+            val spotifyPressed by spotifyInteraction.collectIsPressedAsState()
+            val spotifyShape = segmentedGroupShape(isFirst = false, isLast = true, pressed = spotifyPressed)
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .then(focusModifier(spotifyShape))
+                        .clip(spotifyShape)
+                        .background(colorScheme.surfaceContainer)
+                        .clickable(interactionSource = spotifyInteraction, indication = ripple(), role = Role.Button) {
+                            onDismiss(onNavigateToIntegrations)
+                        }.padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    MetrolistIcons.Outlined.MusicNote,
+                    contentDescription = null,
+                    tint = if (spotifyState.connected) Color(0xFF1DB954) else colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text =
+                        if (spotifyState.connected) {
+                            stringResource(
+                                Res.string.spotify_connected_as,
+                                spotifyState.displayName.ifBlank { spotifyState.username.ifBlank { "Spotify" } },
+                            )
+                        } else {
+                            stringResource(Res.string.spotify_connect_webview)
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (spotifyState.connected) colorScheme.onSurface else colorScheme.onSurfaceVariant,
                 )
             }
         }

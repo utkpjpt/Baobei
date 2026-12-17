@@ -29,10 +29,11 @@ internal class KaraokeAudioProcessor : BaseAudioProcessor() {
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
+        val remaining = inputBuffer.remaining()
+        if (remaining == 0) return
         val enabled = Settings.shared.karaokeEnabled
         val targetWet = if (enabled) 1f else 0f
         if (!enabled && smoothedWet < 0.001f) {
-            val remaining = inputBuffer.remaining()
             val out = replaceOutputBuffer(remaining)
             out.put(inputBuffer)
             out.flip()
@@ -40,7 +41,6 @@ internal class KaraokeAudioProcessor : BaseAudioProcessor() {
         }
 
         val vocalMix = Settings.shared.karaokeVocalMix.coerceIn(0f, 1f)
-        val remaining = inputBuffer.remaining()
         val out = replaceOutputBuffer(remaining)
         val frameCount = remaining / 4
 

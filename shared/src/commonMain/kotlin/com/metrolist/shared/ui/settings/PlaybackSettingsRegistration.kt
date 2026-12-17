@@ -14,9 +14,13 @@ package com.metrolist.shared.ui.settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.playback.automix.AutoMixStateHolder
 import com.metrolist.shared.settings.KeepScreenOnMode
+import com.metrolist.shared.playback.AutoMixModelDownloadBridge
+import com.metrolist.shared.playback.AutoMixModelState
 import com.metrolist.shared.settings.AutomixPerformanceMode
 import com.metrolist.shared.settings.OutputPrecisionMode
 import com.metrolist.shared.settings.LoudnessLevel
@@ -346,7 +350,26 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 ) {
                     settings.autoDjMixingEnabled = it
                     AutoMixStateHolder.setEnabled(it)
+                    if (it) AutoMixModelDownloadBridge.requestDownload()
                     host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+                }
+                val modelState by AutoMixModelDownloadBridge.state.collectAsState()
+                if (settings.autoDjMixingEnabled) {
+                    val statusLabel =
+                        when (val s = modelState) {
+                            AutoMixModelState.Ready -> "Ready (BeatThis + Vocals ONNX)"
+                            is AutoMixModelState.Downloading -> "Downloading ${(s.fraction * 100).roundToInt()}%"
+                            is AutoMixModelState.Failed -> "Download failed — tap to retry"
+                            AutoMixModelState.Missing -> "Tap to download ONNX models (~31 MB)"
+                        }
+                    action(
+                        id = "automixModelDownload",
+                        title = "AutoMix Neural Models",
+                        description = statusLabel,
+                        enabled = modelState !is AutoMixModelState.Downloading,
+                    ) {
+                        AutoMixModelDownloadBridge.requestDownload()
+                    }
                 }
                 switch(
                     id = "automixOffOnSpeaker",

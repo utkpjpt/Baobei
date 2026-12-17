@@ -12,9 +12,9 @@ import kotlin.test.assertTrue
 
 class MonochromeThemeAndFontTest {
     @Test
-    fun defaultFontOptionIsGeist() {
-        assertEquals(FontOption.GEIST, Settings.shared.defaultValue(Settings.shared::appFont))
-        assertTrue(FontOption.GEIST in FontOption.entries)
+    fun defaultFontOptionIsSfPro() {
+        assertEquals(FontOption.SF_PRO, Settings.shared.defaultValue(Settings.shared::appFont))
+        assertTrue(FontOption.SF_PRO in FontOption.entries)
     }
 
     @Test

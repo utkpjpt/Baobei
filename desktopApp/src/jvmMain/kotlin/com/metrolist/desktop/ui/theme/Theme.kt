@@ -53,7 +53,8 @@ private fun appFontFamily(
 fun AppTypography(): Typography {
     val localeList = currentAppLocaleList()
     val sharedTypography = MetrolistTypography(localeList)
-    if (Settings.shared.appFont == FontOption.GEIST ||
+    if (Settings.shared.appFont == FontOption.SF_PRO ||
+        Settings.shared.appFont == FontOption.GEIST ||
         (Settings.shared.nothingUiEnabled && Settings.shared.appFont == FontOption.SYSTEM)
     ) {
         return sharedTypography

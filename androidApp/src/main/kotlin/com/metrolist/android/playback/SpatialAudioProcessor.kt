@@ -43,14 +43,15 @@ internal class SpatialAudioProcessor : BaseAudioProcessor() {
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
+        val remaining = inputBuffer.remaining()
+        if (remaining == 0) return
         if (!Settings.shared.spatialAudioEnabled) {
-            val out = replaceOutputBuffer(inputBuffer.remaining())
+            val out = replaceOutputBuffer(remaining)
             out.put(inputBuffer)
             out.flip()
             return
         }
 
-        val remaining = inputBuffer.remaining()
         val out = replaceOutputBuffer(remaining)
         val frameCount = remaining / 4
 

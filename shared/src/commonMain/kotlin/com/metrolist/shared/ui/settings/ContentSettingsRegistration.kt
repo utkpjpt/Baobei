@@ -68,6 +68,14 @@ internal fun SettingsUiRegistryBuilder.registerContentSettings(host: SharedSetti
                     description = settings.accountChannelHandle.ifBlank { settings.accountName },
                     onClick = switchChannel,
                 )
+                if (SettingsPageId.SPOTIFY in host.availablePages) {
+                    navigation(
+                        id = "spotifySignInUnderYoutube",
+                        title = "Sign in with Spotify",
+                        destination = SettingsPageId.SPOTIFY,
+                        description = "Connect your Spotify account via WebView or sp_dc cookie",
+                    )
+                }
             }
         }
         val contentLanguageChoices = host.hostChoices[SettingsHostChoice.CONTENT_LANGUAGE].orEmpty()

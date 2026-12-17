@@ -6,9 +6,19 @@ import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import com.metrolist.shared.playback.AutoMixModelDownloadBridge
+import com.metrolist.shared.playback.AutoMixModelState
 import com.metrolist.shared.settings.Settings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
 import java.nio.FloatBuffer
+import java.security.MessageDigest
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.ln
@@ -22,8 +32,28 @@ import kotlin.math.sqrt
  * vocal-overlap detection, performance thread scaling, and speakerphone bypass.
  */
 object BitChordAutomixModelEngine {
-    private const val BEAT_MODEL_ASSET = "models/beat_this_final0_q8.onnx"
-    private const val VOCAL_MODEL_ASSET = "models/vocals_umxhq_int8.onnx"
+    private const val BEAT_MODEL_FILE = "beat_this_final0_q8.onnx"
+    private const val BEAT_MODEL_BYTES = 23_138_816L
+    private const val BEAT_MODEL_SHA256 = "7801f9c1adfd5ff193f37ececa3320bf1fda1ddee2bf7de341cea4c25ffd0acd"
+
+    private const val VOCAL_MODEL_FILE = "vocals_umxhq_int8.onnx"
+    private const val VOCAL_MODEL_BYTES = 9_054_206L
+    private const val VOCAL_MODEL_SHA256 = "a2be987b55a29bc149d3a6ae99b08175d81f85ee292a8ea21f96c3a473bc94cb"
+
+    private val MODEL_BASE_URLS =
+        listOf(
+            "https://github.com/utkpjpt/STAX/releases/latest/download/model_",
+            "https://github.com/kushagrasinghx/BitChord/releases/latest/download/model_",
+        )
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val httpClient by lazy { OkHttpClient() }
+
+    @Volatile
+    private var appFilesDir: File? = null
+
+    @Volatile
+    private var downloadJob: Job? = null
     private const val SAMPLE_RATE = 22_050
     private const val HOP_LENGTH = 441 // 50 fps at 22050 Hz
     private const val N_FFT = 1024
@@ -69,25 +99,122 @@ object BitChordAutomixModelEngine {
     fun shouldBypassAutomixForSpeaker(context: Context): Boolean =
         Settings.shared.automixOffOnSpeaker && isBuiltInSpeakerActive(context)
 
-    fun ensureModelsInstalled(context: Context): Pair<File?, File?> {
+    fun install(context: Context) {
         val dir = File(context.filesDir, "models").apply { mkdirs() }
-        val beatFile = extractAssetIfNeeded(context, BEAT_MODEL_ASSET, File(dir, "beat_this_final0_q8.onnx"))
-        val vocalFile = extractAssetIfNeeded(context, VOCAL_MODEL_ASSET, File(dir, "vocals_umxhq_int8.onnx"))
-        return beatFile to vocalFile
+        appFilesDir = dir
+        AutoMixModelDownloadBridge.onDownloadRequested = {
+            startDownloadIfNeeded(context.applicationContext)
+        }
+        if (areModelsReady(dir)) {
+            AutoMixModelDownloadBridge.updateState(AutoMixModelState.Ready)
+        } else {
+            AutoMixModelDownloadBridge.updateState(AutoMixModelState.Missing)
+            if (Settings.shared.autoDjMixingEnabled) {
+                startDownloadIfNeeded(context.applicationContext)
+            }
+        }
     }
 
-    private fun extractAssetIfNeeded(
-        context: Context,
-        assetPath: String,
-        target: File,
-    ): File? =
-        runCatching {
-            if (target.isFile && target.length() > 1024L) return target
-            context.assets.open(assetPath).use { input ->
-                target.outputStream().use { output -> input.copyTo(output) }
+    fun startDownloadIfNeeded(context: Context) {
+        val dir = appFilesDir ?: File(context.filesDir, "models").apply { mkdirs() }
+        appFilesDir = dir
+        if (areModelsReady(dir)) {
+            AutoMixModelDownloadBridge.updateState(AutoMixModelState.Ready)
+            return
+        }
+        if (downloadJob?.isActive == true) return
+        downloadJob =
+            scope.launch {
+                AutoMixModelDownloadBridge.updateState(AutoMixModelState.Downloading(0f))
+                val beatOk =
+                    downloadAndVerify(
+                        file = File(dir, BEAT_MODEL_FILE),
+                        fileName = BEAT_MODEL_FILE,
+                        expectedBytes = BEAT_MODEL_BYTES,
+                        expectedSha256 = BEAT_MODEL_SHA256,
+                        progressStart = 0f,
+                        progressSpan = 0.7f,
+                    )
+                val vocalOk =
+                    if (beatOk) {
+                        downloadAndVerify(
+                            file = File(dir, VOCAL_MODEL_FILE),
+                            fileName = VOCAL_MODEL_FILE,
+                            expectedBytes = VOCAL_MODEL_BYTES,
+                            expectedSha256 = VOCAL_MODEL_SHA256,
+                            progressStart = 0.7f,
+                            progressSpan = 0.3f,
+                        )
+                    } else {
+                        false
+                    }
+                if (beatOk && vocalOk) {
+                    AutoMixModelDownloadBridge.updateState(AutoMixModelState.Ready)
+                } else {
+                    AutoMixModelDownloadBridge.updateState(AutoMixModelState.Failed("Model download failed"))
+                }
             }
-            target.takeIf { it.isFile && it.length() > 1024L }
-        }.getOrNull()
+    }
+
+    private fun areModelsReady(dir: File): Boolean =
+        File(dir, BEAT_MODEL_FILE).let { it.isFile && it.length() == BEAT_MODEL_BYTES } &&
+            File(dir, VOCAL_MODEL_FILE).let { it.isFile && it.length() == VOCAL_MODEL_BYTES }
+
+    private fun downloadAndVerify(
+        file: File,
+        fileName: String,
+        expectedBytes: Long,
+        expectedSha256: String,
+        progressStart: Float,
+        progressSpan: Float,
+    ): Boolean {
+        if (file.isFile && file.length() == expectedBytes) return true
+        val tmp = File(file.parentFile, "$fileName.tmp")
+        for (baseUrl in MODEL_BASE_URLS) {
+            val ok =
+                runCatching {
+                    val req = Request.Builder().url("$baseUrl$fileName").build()
+                    httpClient.newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) return@use false
+                        val body = resp.body ?: return@use false
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        var copied = 0L
+                        body.byteStream().use { input ->
+                            tmp.outputStream().use { out ->
+                                val buf = ByteArray(64 * 1024)
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n <= 0) break
+                                    out.write(buf, 0, n)
+                                    digest.update(buf, 0, n)
+                                    copied += n
+                                    val frac = (progressStart + progressSpan * (copied.toFloat() / expectedBytes.toFloat())).coerceIn(0f, 1f)
+                                    AutoMixModelDownloadBridge.updateState(AutoMixModelState.Downloading(frac))
+                                }
+                            }
+                        }
+                        val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
+                        if (copied == expectedBytes && actualHash.equals(expectedSha256, ignoreCase = true)) {
+                            tmp.renameTo(file)
+                        } else {
+                            tmp.delete()
+                            false
+                        }
+                    }
+                }.getOrDefault(false)
+            if (ok) return true
+        }
+        tmp.delete()
+        return false
+    }
+
+    fun ensureModelsInstalled(context: Context): Pair<File?, File?> {
+        val dir = appFilesDir ?: File(context.filesDir, "models").apply { mkdirs() }
+        appFilesDir = dir
+        val beatFile = File(dir, BEAT_MODEL_FILE).takeIf { it.isFile && it.length() == BEAT_MODEL_BYTES }
+        val vocalFile = File(dir, VOCAL_MODEL_FILE).takeIf { it.isFile && it.length() == VOCAL_MODEL_BYTES }
+        return beatFile to vocalFile
+    }
 
     private fun getOrCreateBeatSession(context: Context): OrtSession? {
         val threads = Settings.shared.automixPerformanceMode.threads.coerceIn(1, 4)

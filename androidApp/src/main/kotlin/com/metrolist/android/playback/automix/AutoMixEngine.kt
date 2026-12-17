@@ -52,6 +52,10 @@ class AutoMixEngine(context: Context) {
     private val store = AutoMixAnalysisStore(appContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    init {
+        BitChordAutomixModelEngine.install(appContext)
+    }
+
     private val analyses = ConcurrentHashMap<String, AutoMixAnalysis>()
     private val chains = ConcurrentHashMap<ExoPlayer, PlayerAutoMixChain>()
     private val analyzingSongIds = ConcurrentHashMap<ExoPlayer, String>()

@@ -27,10 +27,10 @@ fun getAppTypography(): Typography {
     val customFontFile = Settings.shared.androidCustomFontFile
     val activeFontId = Settings.shared.androidActiveFontId
     val typography = MetrolistTypography()
-    val useGeistDefault =
+    val useSharedDefaultFont =
         activeFontId.isEmpty() &&
-            (appFont == FontOption.GEIST || (Settings.shared.nothingUiEnabled && appFont == FontOption.SYSTEM))
-    if (useGeistDefault || activeFontId == "GEIST") {
+            (appFont == FontOption.SF_PRO || appFont == FontOption.GEIST || (Settings.shared.nothingUiEnabled && appFont == FontOption.SYSTEM))
+    if (useSharedDefaultFont || activeFontId == "GEIST" || activeFontId == "SF_PRO") {
         return typography
     }
     val font by produceState<FontFamily>(FontFamily.Default, appFont, customFontFile, activeFontId) {

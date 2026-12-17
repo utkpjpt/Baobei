@@ -17,8 +17,9 @@ object BitPerfectAudioController {
     fun shouldEnableFloatOutput(context: Context): Boolean =
         when (Settings.shared.outputPrecision) {
             OutputPrecisionMode.FLOAT_32 -> true
-            OutputPrecisionMode.PCM_16 -> false
-            OutputPrecisionMode.AUTO -> hasHighPrecisionOutputDevice(context)
+            OutputPrecisionMode.PCM_16,
+            OutputPrecisionMode.AUTO,
+            -> false
         }
 
     fun hasHighPrecisionOutputDevice(context: Context): Boolean {

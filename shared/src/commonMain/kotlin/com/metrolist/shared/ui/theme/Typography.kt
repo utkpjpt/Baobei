@@ -13,10 +13,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.sf_pro_display_bold
+import com.metrolist.shared.generated.resources.sf_pro_display_regular
+import com.metrolist.shared.generated.resources.sf_pro_text_bold
+import com.metrolist.shared.generated.resources.sf_pro_text_medium
+import com.metrolist.shared.generated.resources.sf_pro_text_regular
+import com.metrolist.shared.generated.resources.sf_pro_text_semibold
 import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.resolveAppLanguageTag
 import com.metrolist.shared.state.GlobalYouTube
+import org.jetbrains.compose.resources.Font
 
 @Composable
 fun currentAppLocaleList(): LocaleList = resolveAppLocaleList(Settings.shared.appLanguage, systemLocaleList())
@@ -42,16 +50,36 @@ internal fun resolveAppLocaleList(
 expect fun localeAwareSystemFontFamily(languageTag: String): FontFamily
 
 @Composable
+fun sfProTextFontFamily(): FontFamily =
+    FontFamily(
+        Font(Res.font.sf_pro_text_regular, FontWeight.Normal),
+        Font(Res.font.sf_pro_text_medium, FontWeight.Medium),
+        Font(Res.font.sf_pro_text_semibold, FontWeight.SemiBold),
+        Font(Res.font.sf_pro_text_bold, FontWeight.Bold),
+    )
+
+@Composable
+fun sfProDisplayFontFamily(): FontFamily =
+    FontFamily(
+        Font(Res.font.sf_pro_display_regular, FontWeight.Normal),
+        Font(Res.font.sf_pro_text_medium, FontWeight.Medium),
+        Font(Res.font.sf_pro_text_semibold, FontWeight.SemiBold),
+        Font(Res.font.sf_pro_display_bold, FontWeight.Bold),
+    )
+
+@Composable
 fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typography {
-    val font = localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+    val systemFont = localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+    val useSfPro = Settings.shared.appFont == FontOption.SF_PRO
     val useGeist =
         Settings.shared.appFont == FontOption.GEIST ||
             (Settings.shared.nothingUiEnabled && Settings.shared.appFont == FontOption.SYSTEM)
+    val font = if (useSfPro) sfProTextFontFamily() else systemFont
     val headerFont =
-        if (useGeist) {
-            com.metrolist.shared.ui.components.ndot57FontFamily()
-        } else {
-            font
+        when {
+            useSfPro -> sfProDisplayFontFamily()
+            useGeist -> com.metrolist.shared.ui.components.ndot57FontFamily()
+            else -> font
         }
 
     return Typography(
