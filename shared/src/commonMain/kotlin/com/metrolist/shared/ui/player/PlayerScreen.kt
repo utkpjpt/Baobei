@@ -227,9 +227,10 @@ import com.metrolist.shared.ui.components.LiquidBackground
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.LocalPlayerArtworkPrefetchUrls
 import com.metrolist.shared.ui.components.LocalPlayerControlBlendMode
-import com.metrolist.shared.ui.components.MixTuningControlsColumn
+import com.metrolist.shared.ui.components.NothingRedAccent
 import com.metrolist.shared.ui.components.ModalBottomSheet
-import com.metrolist.shared.ui.components.NothingDotMatrixCanvas
+import com.metrolist.shared.ui.components.GridMeshBackdropCanvas
+import com.metrolist.shared.ui.components.NothingRedAccent
 import com.metrolist.shared.ui.components.ndot57FontFamily
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PlayerPrimaryControls
@@ -938,7 +939,6 @@ fun PlayerScreen(
             )
 
     var showPlayerMenu by remember { mutableStateOf(false) }
-    var showMixTuningSheet by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
@@ -1113,6 +1113,7 @@ fun PlayerScreen(
             !bottomSheetState.isCollapsed &&
             !showVideoSurface &&
             !uiState.isLyricsVisible
+    val isLightSurface = MaterialTheme.colorScheme.surface.luminance() >= 0.5f
     val textBackgroundColor by animateColorAsState(
         targetValue =
             if (
@@ -1121,21 +1122,23 @@ fun PlayerScreen(
                     usesFullscreenThumbnail && currentSong?.displayThumbnail != null && !uiState.isLyricsVisible &&
                         !(
                             isLandscape && !showVideoSurface && playerBackground == PlayerBackgroundStyle.LIQUID &&
-                                MaterialTheme.colorScheme.surface.luminance() >= 0.5f
+                                isLightSurface
                         )
                 )
             ) {
                 Color.White
+            } else if (Settings.shared.nothingUiEnabled && playerBackground != PlayerBackgroundStyle.BLURRED_ARTWORK) {
+                MaterialTheme.colorScheme.onSurface
             } else {
                 when (playerBackground) {
                     PlayerBackgroundStyle.BLURRED_ARTWORK,
                     -> if (currentSong?.displayThumbnail != null) Color.White else MaterialTheme.colorScheme.onSurface
 
-                    PlayerBackgroundStyle.LIQUID -> if (MaterialTheme.colorScheme.surface.luminance() >= 0.5f) Color.Black else Color.White
+                    PlayerBackgroundStyle.LIQUID -> if (isLightSurface) Color.Black else Color.White
 
                     PlayerBackgroundStyle.GRADIENT,
                     PlayerBackgroundStyle.ANIMATED_GRADIENT,
-                    -> Color.White
+                    -> if (isLightSurface && uiState.isLyricsVisible) Color.Black else Color.White
 
                     PlayerBackgroundStyle.SOLID -> MaterialTheme.colorScheme.onSurface
                 }
@@ -1530,8 +1533,9 @@ fun PlayerScreen(
                                 )
                             }
                             if (nothingUi) {
-                                NothingDotMatrixCanvas(modifier = Modifier.fillMaxSize())
-                            } else if (playerBackground != PlayerBackgroundStyle.SOLID) {
+                                GridMeshBackdropCanvas(modifier = Modifier.fillMaxSize())
+                            }
+                            if ((!nothingUi || uiState.isLyricsVisible) && playerBackground != PlayerBackgroundStyle.SOLID) {
                                 val hasArtwork =
                                     playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK ||
                                         playerBackground == PlayerBackgroundStyle.LIQUID
@@ -1542,14 +1546,15 @@ fun PlayerScreen(
                                             if (!hasArtwork) {
                                                 gradientColorStops
                                                     .map { (_, color) ->
-                                                        Color.Black.copy(alpha = 0.2f).compositeOver(color.compositeOver(backgroundColor))
+                                                        val scrimOverlay = if (isLightSurface) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.2f)
+                                                        scrimOverlay.compositeOver(color.compositeOver(backgroundColor))
                                                     }.ifEmpty { listOf(backgroundColor) }
                                             } else {
                                                 listOf(backgroundColor)
                                             },
                                         artworkUrl = currentSong?.displayThumbnail.takeIf { hasArtwork },
-                                        artworkScrimAlpha = 0.3f,
-                                        artworkWhiteAlpha = 0.12f,
+                                        artworkScrimAlpha = if (isLightSurface && nothingUi) 0.18f else 0.3f,
+                                        artworkWhiteAlpha = if (isLightSurface) 0.42f else 0.12f,
                                         isLiquid = isLiquid,
                                         visible = uiState.isLyricsVisible,
                                         foregroundColor = textBackgroundColor,
@@ -2115,19 +2120,6 @@ fun PlayerScreen(
                                                         }
                                                     }
 
-                                                    if (nothingUi) {
-                                                        Text(
-                                                            text = "NOW PLAYING",
-                                                            style =
-                                                                MaterialTheme.typography.labelLarge.copy(
-                                                                    fontFamily = ndot57FontFamily(),
-                                                                ),
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                            maxLines = 1,
-                                                            modifier = Modifier.align(Alignment.Center),
-                                                        )
-                                                    }
-
                                                     FilledIconButton(
                                                         onClick = {
                                                             hapticManager.perform(HapticEvent.PRESS)
@@ -2409,14 +2401,7 @@ fun PlayerScreen(
                                                                                 boundsTransform = albumArtBoundsTransform,
                                                                                 clipInOverlayDuringTransition = OverlayClip(albumArtShape),
                                                                             ).aspectRatio(1f)
-                                                                            .clip(albumArtShape)
-                                                                            .then(
-                                                                                if (nothingUi && designMode == "DEFAULT") {
-                                                                                    Modifier.nothingSolidTileReflection(shape = albumArtShape)
-                                                                                } else {
-                                                                                    Modifier
-                                                                                },
-                                                                            ),
+                                                                            .clip(albumArtShape),
                                                                 ) {
                                                                     CrossfadeArtwork(
                                                                         animate = LocalPlayerContentActive.current,
@@ -2595,7 +2580,7 @@ fun PlayerScreen(
                                                     bpmLabel,
                                                     if (autoMixActive) autoMixState.currentKey else null,
                                                     if (autoMixActive && autoMixState.isMixing) styleLabel else null,
-                                                    if (autoMixActive && mixSettings.creativeTransitionsEnabled) "FX" else null,
+                                                    null,
                                                 )
                                             val accent = MaterialTheme.colorScheme.primary
                                             val isDarkGlass = metadataColor.luminance() > 0.5f
@@ -2641,10 +2626,7 @@ fun PlayerScreen(
                                                                     },
                                                                 accentTint = accent,
                                                                 isDark = isDarkGlass,
-                                                            ).clickable {
-                                                                hapticManager.perform(HapticEvent.PRESS)
-                                                                showMixTuningSheet = true
-                                                            }.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                            ).padding(horizontal = 8.dp, vertical = 2.dp),
                                                 ) {
                                                     Text(
                                                         text = parts.joinToString(" • "),
@@ -3385,24 +3367,6 @@ fun PlayerScreen(
                             },
                             extraActions = landscapeMenuActions,
                         )
-                    }
-
-                    PopupVisibility(visible = showMixTuningSheet) {
-                        ModalBottomSheet(
-                            onDismissRequest = { showMixTuningSheet = false },
-                            isVisible = showMixTuningSheet,
-                        ) {
-                            MixTuningControlsColumn(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                                showAutoMixOptions = true,
-                                showSliders = true,
-                                showEffectChips = true,
-                            )
-                        }
                     }
 
                     PopupVisibility(visible = showSongDetails) {

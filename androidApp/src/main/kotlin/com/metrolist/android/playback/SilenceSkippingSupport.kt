@@ -70,6 +70,7 @@ internal class SilenceSkippingSupport(
                 enableAudioOutputPlaybackParams: Boolean,
             ): AudioSink {
                 val equalizer = EqualizerAudioProcessor().also { this@SilenceSkippingSupport.equalizer = it }
+                BitPerfectAudioController.syncPreferredMixerAttributes(context)
                 return pitchSafeAudioSink(
                     context,
                     enableAudioOutputPlaybackParams,
@@ -162,7 +163,7 @@ internal fun pitchSafeAudioSink(
     val sink =
         DefaultAudioSink
             .Builder(context)
-            .setEnableFloatOutput(false)
+            .setEnableFloatOutput(BitPerfectAudioController.shouldEnableFloatOutput(context))
             .setEnableAudioOutputPlaybackParameters(hardwarePlaybackParameters)
             .setAudioOutputProvider(outputProvider())
             .setAudioProcessorChain(processors)

@@ -341,6 +341,7 @@ fun AlbumContent(
                                             state = activeListState,
                                             modifier = Modifier.fillMaxSize().padding(end = 16.dp),
                                             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                                            showDotMatrixSheet = false,
                                         ) {
                                             if (displayedSongs.isEmpty() && effectiveQuery.isNotBlank()) {
                                                 item(key = "search_no_results") {
@@ -369,6 +370,7 @@ fun AlbumContent(
                                                             count = displayedSongs.size,
                                                             isSelected = isTrackSelected(song),
                                                             isCurrent = playback.isCurrent,
+                                                            liftedLiquid = true,
                                                         ) {
                                                             SongListItem(
                                                                 song = song,
@@ -447,6 +449,7 @@ fun AlbumContent(
                             modifier = Modifier.fillMaxSize().onGloballyPositioned { listTop = it.positionInWindow().y },
                             contentPadding = contentPadding,
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            showDotMatrixSheet = false,
                         ) {
                             val headerPadding = CollectionHeaderHorizontalPadding
                             val controlsModifier =
@@ -543,6 +546,7 @@ fun AlbumContent(
                                             count = displayedSongs.size,
                                             modifier = itemModifier.padding(horizontal = CollectionHeaderHorizontalPadding),
                                             isCurrent = playback.isCurrent,
+                                            liftedLiquid = true,
                                         ) {
                                             SongListItem(
                                                 song = song,

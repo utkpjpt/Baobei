@@ -42,7 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.LiquidGlassDefaults
 import com.metrolist.shared.ui.components.LiquidGlassSurfaceBox
-import com.metrolist.shared.ui.components.dotMatrixMeshOverlay
+import com.metrolist.shared.ui.components.gridMeshOverlay
 import com.metrolist.shared.ui.components.liquidGlassBackground
 import com.metrolist.shared.ui.components.matrix3dTactileTile
 import com.metrolist.shared.ui.components.nothingSolidTileReflection
@@ -66,7 +66,8 @@ fun Modifier.floatingBarCircle(): Modifier {
                 Modifier
                     .matrix3dTactileTile(pressedScale = 0.94f)
                     .background(LiquidGlassDefaults.barContainerColor(), shape)
-                    .nothingSolidTileReflection(shape = shape)
+                    .gridMeshOverlay(shape = shape, baseSpacing = 12.dp)
+                    .nothingSolidTileReflection(shape = shape, includeDotMesh = false)
             } else {
                 Modifier.liquidGlassBackground(
                     shape = shape,

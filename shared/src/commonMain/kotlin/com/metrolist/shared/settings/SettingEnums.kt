@@ -215,3 +215,20 @@ enum class GridItemSize {
 }
 
 enum class SongShareLink { YOUTUBE_MUSIC, SONG_LINK }
+
+enum class AutomixPerformanceMode(
+    val label: String,
+    val threads: Int,
+) {
+    EFFICIENT("Efficient (1 thread)", 1),
+    BALANCED("Balanced (2 threads)", 2),
+    PERFORMANCE("Performance (4 threads)", 4),
+}
+
+enum class OutputPrecisionMode(
+    val label: String,
+) {
+    AUTO("Auto"),
+    PCM_16("16-bit PCM"),
+    FLOAT_32("32-bit Float"),
+}

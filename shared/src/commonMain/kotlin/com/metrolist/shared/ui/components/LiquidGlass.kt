@@ -208,7 +208,7 @@ fun LiquidGlassSurfaceBox(
                     Modifier
                         .matchParentSize()
                         .background(tintColor, shape)
-                        .dotMatrixMeshOverlay(shape = shape, isDark = isDark, spacing = 8.dp, dotRadius = 0.85.dp)
+                        .gridMeshOverlay(shape = shape, isDark = isDark, baseSpacing = 12.dp)
                         .nothingSolidTileReflection(shape = shape, isDark = isDark, includeDotMesh = false),
             )
         } else if (backdrop != null && blurStrength > 0.5f) {
@@ -387,8 +387,8 @@ object LiquidGlassDefaults {
     fun indicatorContainerColor(
         accent: Color = MaterialTheme.colorScheme.primary,
     ): Color {
-        if (Settings.shared.nothingUiEnabled) return MaterialTheme.colorScheme.primaryContainer
         val dark = isDarkTheme()
+        if (Settings.shared.nothingUiEnabled) return NothingRedAccent.copy(alpha = if (dark) 0.24f else 0.16f)
         return accent.copy(alpha = if (dark) 0.24f else 0.16f)
     }
 }

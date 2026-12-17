@@ -7,9 +7,16 @@
 
 package com.metrolist.shared.ui.design.expressive.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -298,12 +305,30 @@ fun ExpressiveMiniPlayer(
                                     .fillMaxSize()
                                     .graphicsLayer { rotationZ = -artworkShapeRotation },
                         ) {
-                            AsyncImage(
-                                url = song.previewThumbnailUrl,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                            )
+                            if (Settings.shared.miniPlayerArtTransition) {
+                                AnimatedContent(
+                                    targetState = song.previewThumbnailUrl,
+                                    transitionSpec = {
+                                        (fadeIn(tween(260)) + scaleIn(initialScale = 0.92f, animationSpec = tween(260))) togetherWith
+                                            (fadeOut(tween(180)) + scaleOut(targetScale = 1.06f, animationSpec = tween(180)))
+                                    },
+                                    label = "ExpressiveMiniPlayerArtTransition",
+                                ) { targetUrl ->
+                                    AsyncImage(
+                                        url = targetUrl,
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop,
+                                    )
+                                }
+                            } else {
+                                AsyncImage(
+                                    url = song.previewThumbnailUrl,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                )
+                            }
                             // Darkens the artwork only behind the white loading indicator.
                             if (showProgress && isLoading && active) {
                                 Box(

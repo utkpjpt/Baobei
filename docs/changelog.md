@@ -1,13 +1,13 @@
 ---v2.1.5
-# Matrix Dotted Mesh UI, Analog Dial & Art Blend Stretch
-Baobei v2.1.5 expands the **Future Design & Matrix Dotted Design** with layered 3D mesh depth across every element, light-grey Light Mode textures, Geist dot-matrix default typography, and two new full-player visual modes.
+# Grid Mesh UI, Lifted Liquid & BitChord Audio Suite
+Baobei v2.1.5 refines the **Future Design & Matrix Dotted Design** with layered grid meshes, light-mode contrast fixes, lifted liquid Artist/Album containers, streamlined settings, and BitChord's ONNX audio/mix engine.
 
 ## Highlights
-- **Dot-Matrix Mesh Everywhere (Layer-on-Layer 3D Depth)** — Added crisp dot-matrix gradient overlays and hardware-accelerated `matrix3dTactileTile` perspective tilt across the MiniPlayer, Top Bar, Bottom Navigation Bar, cards, library tiles, and grouped list rows.
-- **Gradient Matrix Sheet Behind Song Lists** — Added a subtle vertical gradient dot-matrix sheet behind scrollable song queues and track lists.
-- **Light-Grey Light Mode** — Replaced bright white Light Mode surfaces with refined light-grey tones (`#E0E0E6` / `#DDDDE4`) paired with contrasting light-grey dot-matrix meshes.
-- **Geist Dot-Matrix Default Font** — Set `Ndot 57 Aligned` (`Geist`) as the default display/header typography style across Android and Desktop, with clean selection and reset controls in Font Settings.
-- **Analog Dial & Art Blend Stretch Player Styles** — Added `Analog Dial` (theme-aware 270-degree 60-tick rotary bezel with sweeping needle) and `Art Blend Stretch` (dual stretched artwork layers with Photoshop-style `Overlay` & `Softlight` gradient blending and top dot-matrix mesh).
+- **Layered Grid Mesh & Red Selection** — Replaced dot matrix on the Player, Top Bar, and Navigation Bar with a crisp grid-type mesh (denser upper layers) and `#EA1537` red active selection across both Dark and Light modes.
+- **Speed Dial & Light Mode Contrast Fixes** — Removed the whitish gradient glare on Speed Dial tiles, fixed Player and Lyrics contrast in Light Mode, and removed the `NOW PLAYING` header from the Player.
+- **Lifted Liquid Artist & Album Containers** — Removed dot matrix from images and song/audience cards; lifted the Artist monthly-audience container and Album song list with elevated liquid surfaces, keeping dot matrix strictly on words containers.
+- **Greyish Settings Tiles & Bigger Icons** — Enlarged Settings category icons (`40dp` inside `58dp` badges) with a clean greyish tile tint, and removed Material You, ArchiveTune player styles, slider style selector, miniplayer type selector (fixing Expressive), display density, vertical navigation, meltdown navigation, and creative stem tuning.
+- **BitChord Audio & ONNX Model Suite** — Added BitChord's `beat_this_final0_q8.onnx` & `vocals_umxhq_int8.onnx` AutoMix models, AutoMix Performance modes, Disable on Speakerphone, Karaoke Mode with vocal level slider, Spatial Audio, Bit-Perfect Output (Android 14+), Output Precision (`Auto` / `16-bit PCM` / `32-bit Float`), Smart Audio Alignment, Miniplayer Art Transition, and Spotify WebView Login.
 
 ---v2.1.4
 # Future Design & Matrix Dotted Design

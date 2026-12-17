@@ -1098,14 +1098,7 @@ fun GridCard(
         Box(
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
-                .then(
-                    if (nothingUi) {
-                        Modifier.dotMatrixMeshOverlay(shape = artShape, spacing = 8.dp, dotRadius = 0.8.dp, tintAlpha = 0.75f)
-                    } else {
-                        Modifier
-                    },
-                ),
+                .aspectRatio(1f),
             contentAlignment = Alignment.Center,
         ) {
             Artwork(

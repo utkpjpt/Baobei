@@ -424,7 +424,13 @@ fun SpeedDialGridItem(
                 .navigationPopupSource(shape)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.38f }
                 .clip(shape)
-                .then(if (nothingUi) Modifier.nothingSolidTileReflection(shape = shape) else Modifier)
+                .then(
+                    if (nothingUi) {
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), shape)
+                    } else {
+                        Modifier
+                    },
+                )
                 .focusedItemBorder(shape)
                 .onPreviewKeyEvent { event ->
                     if (enabled && event.type == KeyEventType.KeyDown &&

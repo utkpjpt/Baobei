@@ -19,6 +19,7 @@ fun GroupedListItem(
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
     isCurrent: Boolean = false,
+    liftedLiquid: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val nothingUi = Settings.shared.nothingUiEnabled
@@ -52,13 +53,21 @@ fun GroupedListItem(
                         if (nothingUi) {
                             Modifier
                                 .matrix3dTactileTile(pressedScale = 0.985f, pressedTiltX = -1.8f)
-                                .nothingSolidTileReflection(shape = itemShape)
+                                .then(
+                                    if (liftedLiquid) {
+                                        Modifier.liftedLiquidContainer(shape = itemShape)
+                                    } else {
+                                        Modifier.nothingSolidTileReflection(shape = itemShape)
+                                    },
+                                )
                         } else {
                             Modifier
                         },
                     ),
             shape = itemShape,
-            color = colors.container,
+            color = if (liftedLiquid && nothingUi) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f) else colors.container,
+            shadowElevation = if (liftedLiquid && nothingUi) 10.dp else 0.dp,
+            tonalElevation = if (liftedLiquid && nothingUi) 4.dp else 0.dp,
             content = content,
         )
     }

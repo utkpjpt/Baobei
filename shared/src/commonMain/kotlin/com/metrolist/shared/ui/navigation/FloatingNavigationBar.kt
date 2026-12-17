@@ -63,7 +63,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.ui.components.dotMatrixMeshOverlay
+import com.metrolist.shared.ui.components.NothingRedAccent
+import com.metrolist.shared.ui.components.gridMeshOverlay
 import com.metrolist.shared.ui.components.matrix3dTactileTile
 import com.metrolist.shared.ui.components.nothingSolidTileReflection
 import com.metrolist.shared.ui.components.nothingTactilePress
@@ -75,7 +76,7 @@ import com.metrolist.shared.ui.components.iosBouncePress
 import com.metrolist.shared.ui.components.rememberElasticStretch
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
-import com.metrolist.shared.ui.utils.gooeyMelt
+import com.metrolist.shared.ui.components.NothingRedAccent
 
 val LocalFloatingNavBar = compositionLocalOf { false }
 
@@ -95,19 +96,6 @@ internal fun <T> VerticalFloatingNavigation(
     itemModifier: @Composable (T) -> Modifier,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val meltBlurPx = with(density) { 10.dp.toPx() }
-    val meltPulse = remember { Animatable(0f) }
-    LaunchedEffect(selectedKey, navigationVisible) {
-        if (Settings.shared.navBarMeltTransition) {
-            meltPulse.snapTo(0f)
-            meltPulse.animateTo(1f, tween(130, easing = FastOutSlowInEasing))
-            meltPulse.animateTo(0f, tween(210, easing = FastOutSlowInEasing))
-        } else {
-            meltPulse.snapTo(0f)
-        }
-    }
-
     AnimatedVisibility(
         visible = navigationVisible,
         modifier = modifier,
@@ -130,7 +118,6 @@ internal fun <T> VerticalFloatingNavigation(
             onSelect = onSelect,
             separateKey = separateKey,
             itemModifier = itemModifier,
-            meltRadiusProvider = { if (Settings.shared.navBarMeltTransition) meltBlurPx * meltPulse.value else 0f },
         )
     }
 }
@@ -142,7 +129,6 @@ private fun <T> VerticalFloatingNavigationRail(
     onSelect: (T) -> Unit,
     separateKey: T?,
     itemModifier: @Composable (T) -> Modifier,
-    meltRadiusProvider: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val pillItems = items.filter { it.key != separateKey }
@@ -154,8 +140,7 @@ private fun <T> VerticalFloatingNavigationRail(
             modifier
                 .fillMaxHeight()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(start = 10.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)
-                .gooeyMelt(meltRadiusProvider),
+                .padding(start = 10.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -313,20 +298,9 @@ internal fun <T> FloatingNavigation(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val meltBlurPx = with(density) { 10.dp.toPx() }
-    val meltPulse = remember { Animatable(0f) }
-    LaunchedEffect(selectedKey, navigationVisible) {
-        if (Settings.shared.navBarMeltTransition) {
-            meltPulse.snapTo(0f)
-            meltPulse.animateTo(1f, tween(130, easing = FastOutSlowInEasing))
-            meltPulse.animateTo(0f, tween(210, easing = FastOutSlowInEasing))
-        } else {
-            meltPulse.snapTo(0f)
-        }
-    }
     AnimatedVisibility(
         visible = navigationVisible,
-        modifier = modifier.gooeyMelt { if (Settings.shared.navBarMeltTransition) meltBlurPx * meltPulse.value else 0f },
+        modifier = modifier,
         enter =
             expandVertically(
                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
@@ -437,7 +411,11 @@ private fun <T> FloatingNavigationBar(
                 label = "floatingSearchContainer",
             )
             val content by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                if (selected) {
+                    if (nothingUi) NothingRedAccent else MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
                 label = "floatingSearchContent",
             )
             Surface(
@@ -495,7 +473,11 @@ private fun <T> FloatingNavigationItem(
         label = "floatingItemIndicator",
     )
     val contentColor by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        if (selected) {
+            if (nothingUi) NothingRedAccent else MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
         label = "floatingItemContent",
     )
     Row(
@@ -515,7 +497,7 @@ private fun <T> FloatingNavigationItem(
                 .background(indicator)
                 .then(
                     if (nothingUi && selected) {
-                        Modifier.dotMatrixMeshOverlay(shape = itemShape, spacing = 6.dp, dotRadius = 0.75.dp, tintAlpha = 0.85f)
+                        Modifier.gridMeshOverlay(shape = itemShape, lineColor = NothingRedAccent, baseSpacing = 10.dp, tintAlpha = 0.85f)
                     } else {
                         Modifier
                     },
@@ -547,7 +529,8 @@ private fun <T> FloatingNavigationItem(
                         .background(com.metrolist.shared.ui.components.NothingRedAccent),
             )
         }
-        AnimatedVisibility(
+        val density = LocalDensity.current
+    AnimatedVisibility(
             visible = !collapsed,
             enter = fadeIn() + expandHorizontally(spring(dampingRatio = 0.85f, stiffness = 520f)),
             exit = fadeOut() + shrinkHorizontally(spring(dampingRatio = 0.9f, stiffness = 620f)),

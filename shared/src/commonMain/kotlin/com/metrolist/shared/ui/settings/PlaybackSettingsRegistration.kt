@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.playback.automix.AutoMixStateHolder
 import com.metrolist.shared.settings.KeepScreenOnMode
+import com.metrolist.shared.settings.AutomixPerformanceMode
+import com.metrolist.shared.settings.OutputPrecisionMode
 import com.metrolist.shared.settings.LoudnessLevel
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
@@ -243,6 +245,61 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
         }
         group("sound", stringResource(Res.string.settings_sound)) {
             switch(
+                "karaokeEnabled",
+                "Karaoke Mode",
+                description = "Attenuate center vocals in real time while preserving stereo bass",
+                checked = settings.karaokeEnabled,
+            ) {
+                settings.karaokeEnabled = it
+                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            if (settings.karaokeEnabled) {
+                inlineSlider(
+                    id = "karaokeVocalMix",
+                    title = "Karaoke Vocal Level",
+                    valueLabel = "${(settings.karaokeVocalMix * 100).roundToInt()}%",
+                    value = settings.karaokeVocalMix.coerceIn(0f, 1f),
+                    defaultValue = settings.defaultValue(settings::karaokeVocalMix),
+                    range = 0f..1f,
+                    steps = 19,
+                ) { settings.karaokeVocalMix = it }
+            }
+            switch(
+                "spatialAudioEnabled",
+                "Spatial Audio",
+                description = "Mid/side stereo widening with low-passed crossfeed",
+                checked = settings.spatialAudioEnabled,
+            ) {
+                settings.spatialAudioEnabled = it
+                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            switch(
+                "bitPerfectOutput",
+                "Bit-Perfect Output",
+                description = "Request direct bit-perfect USB DAC mixer routing (Android 14+)",
+                checked = settings.bitPerfectOutput,
+            ) {
+                settings.bitPerfectOutput = it
+                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            val precisionChoices = OutputPrecisionMode.entries.map { SettingsChoice(it.name, it.label) }
+            choice(
+                id = "outputPrecision",
+                title = "Output Precision",
+                valueLabel = settings.outputPrecision.label,
+                choices = precisionChoices,
+                selectedChoiceId = settings.outputPrecision.name,
+            ) {
+                settings.outputPrecision = OutputPrecisionMode.valueOf(it)
+                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            switch(
+                "smartAudioAlignment",
+                "Smart Audio Alignment",
+                description = "Align alternate or video audio tracks using energy cross-correlation",
+                checked = settings.smartAudioAlignment,
+            ) { settings.smartAudioAlignment = it }
+            switch(
                 "audioNormalization",
                 stringResource(Res.string.audio_normalization),
                 checked = settings.audioNormalization,
@@ -292,50 +349,19 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
                 }
                 switch(
-                    id = "creativeTransitionsEnabled",
-                    title = stringResource(Res.string.automix_creative_fx),
-                    description = stringResource(Res.string.automix_creative_fx_desc),
-                    checked = settings.creativeTransitionsEnabled,
-                ) {
-                    settings.creativeTransitionsEnabled = it
-                    if (it && !settings.autoDjMixingEnabled) {
-                        settings.autoDjMixingEnabled = true
-                        AutoMixStateHolder.setEnabled(true)
-                    }
-                    host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
-                }
-                val reverbChoices =
-                    listOf(
-                        SettingsChoice("AUTO", stringResource(Res.string.automix_style_auto)),
-                        SettingsChoice("ROOM", stringResource(Res.string.automix_reverb_room)),
-                        SettingsChoice("PLATE", stringResource(Res.string.automix_reverb_plate)),
-                        SettingsChoice("HALL", stringResource(Res.string.automix_reverb_hall)),
-                    )
+                    id = "automixOffOnSpeaker",
+                    title = "Disable on Speakerphone",
+                    description = "Bypass AutoMix transitions when playing on the built-in speaker",
+                    checked = settings.automixOffOnSpeaker,
+                ) { settings.automixOffOnSpeaker = it }
+                val perfChoices = AutomixPerformanceMode.entries.map { SettingsChoice(it.name, it.label) }
                 choice(
-                    id = "djReverbType",
-                    title = stringResource(Res.string.automix_reverb_style),
-                    valueLabel = (reverbChoices.firstOrNull { it.id == settings.djReverbType } ?: reverbChoices.first()).label,
-                    choices = reverbChoices,
-                    selectedChoiceId = settings.djReverbType,
-                    enabled = settings.autoDjMixingEnabled && settings.creativeTransitionsEnabled,
-                ) { settings.djReverbType = it }
-                val delayChoices =
-                    listOf(
-                        SettingsChoice("AUTO", stringResource(Res.string.automix_style_auto)),
-                        SettingsChoice("STEREO", stringResource(Res.string.automix_delay_stereo)),
-                        SettingsChoice("PING_PONG", stringResource(Res.string.automix_delay_pingpong)),
-                        SettingsChoice("TAPE", stringResource(Res.string.automix_delay_tape)),
-                        SettingsChoice("FILTERED", stringResource(Res.string.automix_delay_filtered)),
-                        SettingsChoice("SLAPBACK", stringResource(Res.string.automix_delay_slapback)),
-                    )
-                choice(
-                    id = "djDelayType",
-                    title = stringResource(Res.string.automix_delay_style),
-                    valueLabel = (delayChoices.firstOrNull { it.id == settings.djDelayType } ?: delayChoices.first()).label,
-                    choices = delayChoices,
-                    selectedChoiceId = settings.djDelayType,
-                    enabled = settings.autoDjMixingEnabled && settings.creativeTransitionsEnabled,
-                ) { settings.djDelayType = it }
+                    id = "automixPerformanceMode",
+                    title = "AutoMix Performance",
+                    valueLabel = settings.automixPerformanceMode.label,
+                    choices = perfChoices,
+                    selectedChoiceId = settings.automixPerformanceMode.name,
+                ) { settings.automixPerformanceMode = AutomixPerformanceMode.valueOf(it) }
             }
             inlineSlider(
                 id = "crossfadeDuration",

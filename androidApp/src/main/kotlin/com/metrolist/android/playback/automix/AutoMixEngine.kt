@@ -72,10 +72,9 @@ class AutoMixEngine(context: Context) {
     private var nextTrackId: String? = null
 
     val isEnabled: Boolean
-        get() = Settings.shared.autoDjMixingEnabled
+        get() = Settings.shared.autoDjMixingEnabled && !BitChordAutomixModelEngine.shouldBypassAutomixForSpeaker(appContext)
 
-    val isCreativeEnabled: Boolean
-        get() = isEnabled && Settings.shared.creativeTransitionsEnabled
+    val isCreativeEnabled: Boolean = false
 
     fun createProcessorChainFor(playerProvider: () -> ExoPlayer?): PlayerAutoMixChain {
         lateinit var analyzer: TrackAnalyzerAudioProcessor

@@ -420,6 +420,8 @@ class ExoPlaybackPlayer(
             SilenceSkippingSupport(
                 context,
                 normalization,
+                KaraokeAudioProcessor(),
+                SpatialAudioProcessor(),
                 autoMixChain.analyzer,
                 autoMixChain.filter,
                 autoMixChain.stemMix,

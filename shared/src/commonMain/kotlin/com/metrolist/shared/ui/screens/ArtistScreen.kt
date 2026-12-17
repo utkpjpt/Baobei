@@ -173,6 +173,7 @@ import com.metrolist.shared.ui.components.ListItemTitle
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SectionTitle
+import com.metrolist.shared.ui.components.liftedLiquidContainer
 import com.metrolist.shared.ui.components.NothingDotMatrixCanvas
 import com.metrolist.shared.ui.components.NothingRedAccent
 import com.metrolist.shared.ui.components.SubscribeConfetti
@@ -884,8 +885,8 @@ private fun ArtistHeader(
         // Leaves the pinned picture behind the list visible until the content scrolls over it.
         Spacer(Modifier.fillMaxWidth().height(imageHeight))
         val nothingUi = Settings.shared.nothingUiEnabled
-        val cardShape = RoundedCornerShape(10.dp)
-        Box(
+        val cardShape = RoundedCornerShape(if (nothingUi) 14.dp else 10.dp)
+        Surface(
             modifier =
                 Modifier
                     .widthIn(max = ContentMaxWidth)
@@ -895,17 +896,16 @@ private fun ArtistHeader(
                         if (nothingUi) {
                             Modifier
                                 .nothingGlideAppear(0)
-                                .clip(cardShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f))
-                                .nothingSolidTileReflection(shape = cardShape)
+                                .liftedLiquidContainer(shape = cardShape)
                         } else {
                             Modifier
                         },
                     ),
+            shape = cardShape,
+            color = if (nothingUi) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f) else Color.Transparent,
+            shadowElevation = if (nothingUi) 18.dp else 0.dp,
+            tonalElevation = if (nothingUi) 6.dp else 0.dp,
         ) {
-            if (nothingUi) {
-                NothingDotMatrixCanvas(modifier = Modifier.matchParentSize())
-            }
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (nothingUi) {
                     Row(
@@ -1928,27 +1928,32 @@ private fun ArtistAbout(
         color = cardColor,
         contentColor = contentColor,
     ) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-            Text(
-                stringResource(Res.string.about),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor.copy(alpha = 0.85f),
-            )
-            Spacer(Modifier.height(6.dp))
-            ExpandableText(
-                text = description,
-                modifier =
-                    Modifier
-                        .bringIntoViewRequester(descriptionBringIntoViewRequester),
-                initiallyExpanded = descriptionExpanded,
-                collapsedMaxLines = 3,
-                showMoreText = stringResource(Res.string.show_more),
-                showLessText = stringResource(Res.string.show_less),
-                bodyColor = contentColor.copy(alpha = 0.82f),
-                onExpandedChange = { descriptionExpanded = it },
-                onExpansionFinished = { scope.launch { descriptionBringIntoViewRequester.bringIntoView() } },
-            )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (Settings.shared.nothingUiEnabled) {
+                NothingDotMatrixCanvas(modifier = Modifier.matchParentSize())
+            }
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                Text(
+                    stringResource(Res.string.about),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = contentColor.copy(alpha = 0.85f),
+                )
+                Spacer(Modifier.height(6.dp))
+                ExpandableText(
+                    text = description,
+                    modifier =
+                        Modifier
+                            .bringIntoViewRequester(descriptionBringIntoViewRequester),
+                    initiallyExpanded = descriptionExpanded,
+                    collapsedMaxLines = 3,
+                    showMoreText = stringResource(Res.string.show_more),
+                    showLessText = stringResource(Res.string.show_less),
+                    bodyColor = contentColor.copy(alpha = 0.82f),
+                    onExpandedChange = { descriptionExpanded = it },
+                    onExpansionFinished = { scope.launch { descriptionBringIntoViewRequester.bringIntoView() } },
+                )
+            }
         }
     }
 }

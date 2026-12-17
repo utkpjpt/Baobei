@@ -132,19 +132,12 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             }
             val matugenActive = host.platform == SettingsPlatform.DESKTOP && settings.matugenTheme
             switch(
-                id = "materialYou",
-                title = stringResource(Res.string.material_you),
-                description = stringResource(Res.string.material_you_description),
-                checked = settings.materialYouEnabled,
-                enabled = !matugenActive,
-            ) { settings.materialYouEnabled = it }
-            switch(
                 id = "uiEnhancements",
                 title = stringResource(Res.string.ui_enhancements),
                 description = stringResource(Res.string.ui_enhancements_description),
                 checked = settings.uiEnhancements,
             ) { settings.uiEnhancements = it }
-            if (!settings.materialYouEnabled && !matugenActive) {
+            if (!matugenActive) {
                 custom(
                     id = "themeColor",
                     title = stringResource(Res.string.settings_theme_color),
@@ -166,7 +159,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 title = stringResource(Res.string.song_artwork_colors),
                 description = stringResource(Res.string.song_artwork_colors_description),
                 checked = settings.dynamicTheme,
-                enabled = settings.materialYouEnabled && !matugenActive,
+                enabled = !matugenActive,
             ) { settings.dynamicTheme = it }
             choice(
                 id = "paletteStyle",
@@ -222,47 +215,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     selectedChoiceId = settings.libraryGridColumns.toString(),
                     description = stringResource(Res.string.settings_library_density_summary),
                 ) { settings.libraryGridColumns = it.toInt() }
-            }
-        }
-        if (host.platform == SettingsPlatform.ANDROID || host.platform == SettingsPlatform.DESKTOP) {
-            val densityChoices =
-                DensityScale.entries.map { scale ->
-                    SettingsChoice(
-                        scale.name,
-                        stringResource(
-                            when (scale) {
-                                DensityScale.MASSIVE -> Res.string.density_massive
-                                DensityScale.HUGE -> Res.string.density_huge
-                                DensityScale.EXTRA_LARGE -> Res.string.density_extra_large
-                                DensityScale.LARGE -> Res.string.density_large
-                                DensityScale.SLIGHTLY_LARGE -> Res.string.density_slightly_large
-                                DensityScale.NATIVE -> Res.string.density_native
-                                DensityScale.SLIGHTLY_COMPACT -> Res.string.density_slightly_compact
-                                DensityScale.COMPACT -> Res.string.density_compact
-                                DensityScale.VERY_COMPACT -> Res.string.density_very_compact
-                                DensityScale.ULTRA_COMPACT -> Res.string.density_ultra_compact
-                            },
-                        ),
-                    )
-                }
-            val selectedDensity = DensityScale.fromValue(settings.densityScaleFactor)
-            group("displayDensity", stringResource(Res.string.display_density)) {
-                choice(
-                    id = "densityScaleFactor",
-                    title = stringResource(Res.string.display_density),
-                    valueLabel = densityChoices.first { it.id == selectedDensity.name }.label,
-                    choices = densityChoices,
-                    selectedChoiceId = selectedDensity.name,
-                    description = stringResource(Res.string.settings_interface_density_summary),
-                ) { settings.densityScaleFactor = DensityScale.valueOf(it).value }
-                if (host.platform == SettingsPlatform.ANDROID) {
-                    switch(
-                        id = "enableLandscapeScaling",
-                        title = stringResource(Res.string.enable_landscape_scaling),
-                        description = stringResource(Res.string.enable_landscape_scaling_desc),
-                        checked = settings.enableLandscapeScaling,
-                    ) { settings.enableLandscapeScaling = it }
-                }
             }
         }
         if (host.platform == SettingsPlatform.DESKTOP) {
@@ -394,40 +346,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         SettingsChoice("CASSETTE", "Vintage Cassette"),
                         SettingsChoice("ANALOG_DIAL", "Analog Dial"),
                         SettingsChoice("ART_BLEND", "Art Blend Stretch"),
-                        SettingsChoice("ARCHIVE_V4", "Archive V4"),
-                        SettingsChoice("ARCHIVE_V7", "Archive V7"),
-                        SettingsChoice("ARCHIVE_V9", "Archive V9"),
                     )
                 choice(
                     id = "archivePlayerDesign",
-                    title = stringResource(Res.string.archive_player_design),
+                    title = "Player Artwork Style",
                     valueLabel = (archiveDesignChoices.firstOrNull { it.id == settings.archivePlayerDesign } ?: archiveDesignChoices.first()).label,
                     choices = archiveDesignChoices,
                     selectedChoiceId = settings.archivePlayerDesign,
                 ) { settings.archivePlayerDesign = it }
-                val archiveSliderChoices =
-                    listOf(
-                        SettingsChoice("STANDARD", "Standard"),
-                        SettingsChoice("WAVY", "Wavy"),
-                        SettingsChoice("THICK", "Thick"),
-                        SettingsChoice("CIRCULAR", "Circular"),
-                        SettingsChoice("SIMPLE", "Simple"),
-                    )
-                choice(
-                    id = "archiveSliderStyle",
-                    title = stringResource(Res.string.archive_slider_style),
-                    valueLabel = (archiveSliderChoices.firstOrNull { it.id == settings.archiveSliderStyle } ?: archiveSliderChoices.first()).label,
-                    choices = archiveSliderChoices,
-                    selectedChoiceId = settings.archiveSliderStyle,
-                ) {
-                    settings.archiveSliderStyle = it
-                    settings.sliderStyle =
-                        when (it) {
-                            "WAVY" -> SliderStyle.WAVY
-                            "THICK" -> SliderStyle.SLIM
-                            else -> SliderStyle.DEFAULT
-                        }
-                }
                 if (SettingsPageId.PLAYER_ARTWORK in host.availablePages) {
                     navigation(
                         id = "playerArtwork",
@@ -534,21 +460,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     description = stringResource(Res.string.settings_initial_tab_summary),
                 ) { settings.updateDefaultOpenTab(it) }
                 switch(
-                    id = "verticalNavigation",
-                    title = stringResource(Res.string.appearance_vertical_navigation),
-                    description = stringResource(Res.string.appearance_vertical_navigation_desc),
-                    checked = settings.verticalNavigation,
-                ) {
-                    settings.verticalNavigation = it
-                    if (it) settings.forceBottomNavBar = false
-                }
-                switch(
-                    id = "navBarMeltTransition",
-                    title = stringResource(Res.string.nav_bar_melt_transition),
-                    description = stringResource(Res.string.nav_bar_melt_transition_desc),
-                    checked = settings.navBarMeltTransition,
-                ) { settings.navBarMeltTransition = it }
-                switch(
                     id = "slimNavigation",
                     title = stringResource(Res.string.appearance_slim_bottom_nav),
                     description = stringResource(Res.string.appearance_slim_bottom_nav_description),
@@ -602,40 +513,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         SettingsChoice("CASSETTE", "Vintage Cassette"),
                         SettingsChoice("ANALOG_DIAL", "Analog Dial"),
                         SettingsChoice("ART_BLEND", "Art Blend Stretch"),
-                        SettingsChoice("ARCHIVE_V4", "Archive V4"),
-                        SettingsChoice("ARCHIVE_V7", "Archive V7"),
-                        SettingsChoice("ARCHIVE_V9", "Archive V9"),
                     )
                 choice(
                     id = "archivePlayerDesign",
-                    title = stringResource(Res.string.archive_player_design),
+                    title = "Player Artwork Style",
                     valueLabel = (archiveDesignChoices.firstOrNull { it.id == settings.archivePlayerDesign } ?: archiveDesignChoices.first()).label,
                     choices = archiveDesignChoices,
                     selectedChoiceId = settings.archivePlayerDesign,
                 ) { settings.archivePlayerDesign = it }
-                val archiveSliderChoices =
-                    listOf(
-                        SettingsChoice("STANDARD", "Standard"),
-                        SettingsChoice("WAVY", "Wavy"),
-                        SettingsChoice("THICK", "Thick"),
-                        SettingsChoice("CIRCULAR", "Circular"),
-                        SettingsChoice("SIMPLE", "Simple"),
-                    )
-                choice(
-                    id = "archiveSliderStyle",
-                    title = stringResource(Res.string.archive_slider_style),
-                    valueLabel = (archiveSliderChoices.firstOrNull { it.id == settings.archiveSliderStyle } ?: archiveSliderChoices.first()).label,
-                    choices = archiveSliderChoices,
-                    selectedChoiceId = settings.archiveSliderStyle,
-                ) {
-                    settings.archiveSliderStyle = it
-                    settings.sliderStyle =
-                        when (it) {
-                            "WAVY" -> SliderStyle.WAVY
-                            "THICK" -> SliderStyle.SLIM
-                            else -> SliderStyle.DEFAULT
-                        }
-                }
                 if (SettingsPageId.PLAYER_ARTWORK in host.availablePages) {
                     navigation(
                         id = "playerArtwork",
@@ -875,33 +760,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     description = stringResource(Res.string.liquid_glass_blur_desc),
                 ) { settings.liquidGlassBlur = it.roundToInt().toFloat() }
             }
-            group("progress", stringResource(Res.string.progress_bar)) {
-                choice(
-                    id = "sliderStyle",
-                    title = stringResource(Res.string.slider_style),
-                    valueLabel = sliderChoices.first { it.id == selectedSliderStyle.name }.label,
-                    choices = sliderChoices,
-                    selectedChoiceId = selectedSliderStyle.name,
-                ) { selected ->
-                    val newStyle =
-                        when (SliderStyle.valueOf(selected)) {
-                            SliderStyle.WAVY -> SliderStyle.LINEAR_WAVY
-                            SliderStyle.SLIM -> SliderStyle.LINEAR
-                            else -> SliderStyle.valueOf(selected)
-                        }
-                    settings.sliderStyle = newStyle
-                }
-                inlineSlider(
-                    id = "sliderThickness",
-                    enabled = !selectedSliderStyle.isStock,
-                    title = stringResource(Res.string.slider_track_thickness),
-                    valueLabel = settings.sliderTrackThicknessDp.roundToInt().toString(),
-                    value = settings.sliderTrackThicknessDp.coerceIn(2f, 10f),
-                    defaultValue = settings.defaultValue(settings::sliderTrackThicknessDp),
-                    range = 2f..10f,
-                    steps = 7,
-                ) { settings.sliderTrackThicknessDp = it.roundToInt().toFloat() }
-            }
         }
     }
 
@@ -1066,27 +924,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             icon = MetrolistIcons.Outlined.PlayArrow,
             tone = SettingsTone.ROSE,
         ) {
-            group("style", stringResource(Res.string.appearance_style)) {
-                choice(
-                    id = "miniPlayerType",
-                    title = stringResource(Res.string.appearance_mini_player_type),
-                    description = stringResource(Res.string.settings_player_layout_summary),
-                    valueLabel = miniPlayerTypeChoices.first { it.id == settings.miniPlayerType.name }.label,
-                    choices = miniPlayerTypeChoices,
-                    selectedChoiceId = settings.miniPlayerType.name,
-                ) { settings.miniPlayerType = MiniPlayerType.valueOf(it) }
-                if (settings.miniPlayerType != MiniPlayerType.EXPRESSIVE) {
-                    choice(
-                        id = "miniPlayerBackground",
-                        title = stringResource(Res.string.player_background_style),
-                        valueLabel = miniPlayerBackgroundChoices.first { it.id == selectedMiniPlayerBackground }.label,
-                        choices = miniPlayerBackgroundChoices,
-                        selectedChoiceId = selectedMiniPlayerBackground,
-                    ) { settings.miniPlayerBackgroundStyle = it }
-                }
-            }
-            if (settings.miniPlayerType == MiniPlayerType.EXPRESSIVE) {
+            if (true) {
                 group("expressiveControls", stringResource(Res.string.menu_controls)) {
+                    switch(
+                        id = "miniPlayerArtTransition",
+                        title = "Miniplayer Art Transition",
+                        description = "Animate MiniPlayer artwork smoothly on track changes",
+                        checked = settings.miniPlayerArtTransition,
+                    ) { settings.miniPlayerArtTransition = it }
                     switch(
                         id = "expressiveMiniPlayerCookieArtwork",
                         title = stringResource(Res.string.mini_player_cookie_artwork),

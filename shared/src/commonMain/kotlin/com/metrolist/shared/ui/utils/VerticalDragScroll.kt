@@ -57,10 +57,11 @@ fun DragScrollableColumn(
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     userScrollEnabled: Boolean = true,
+    showDotMatrixSheet: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
     val flingBehavior = ScrollableDefaults.flingBehavior()
-    val sheetModifier = if (Settings.shared.nothingUiEnabled) Modifier.dotMatrixGradientSheet() else Modifier
+    val sheetModifier = if (showDotMatrixSheet && Settings.shared.nothingUiEnabled) Modifier.dotMatrixGradientSheet() else Modifier
     LazyColumn(
         modifier = modifier.then(sheetModifier).verticalMouseDragScroll(state, userScrollEnabled, flingBehavior),
         state = state,

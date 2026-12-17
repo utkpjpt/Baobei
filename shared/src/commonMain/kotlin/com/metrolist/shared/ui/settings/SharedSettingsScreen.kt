@@ -87,6 +87,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -1026,6 +1027,9 @@ private fun SettingsRootGroup(
             val pages = group.pages.mapNotNull { id -> registry[id]?.let { id to it } }
             val haptics = rememberMetrolistHaptics()
             val tileShape = RoundedCornerShape(8.dp)
+            val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+            val settingsTileTint = if (isDark) Color(0xFF282A2F) else Color(0xFFCACCD4)
+            val settingsIconBadgeTint = if (isDark) Color(0xFF33363D) else Color(0xFFB8BAC4)
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1041,11 +1045,11 @@ private fun SettingsRootGroup(
                                 modifier =
                                     Modifier
                                         .weight(1f)
-                                        .aspectRatio(1.18f)
+                                        .aspectRatio(1.14f)
                                         .nothingStaggerAppear(idx)
                                         .nothingTactilePress(pressedScaleX = 0.95f, pressedScaleY = 1.02f)
                                         .clip(tileShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.86f))
+                                        .background(settingsTileTint)
                                         .nothingSolidTileReflection(shape = tileShape)
                                         .clickable {
                                             haptics.perform(HapticEvent.PRESS)
@@ -1059,9 +1063,9 @@ private fun SettingsRootGroup(
                                     Box(
                                         modifier =
                                             Modifier
-                                                .size(44.dp)
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                                .size(58.dp)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(settingsIconBadgeTint),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         val customIcon = customPageIcons[pageId]
@@ -1072,7 +1076,7 @@ private fun SettingsRootGroup(
                                                 imageVector = page.icon,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.size(32.dp),
+                                                modifier = Modifier.size(40.dp),
                                             )
                                         }
                                     }
