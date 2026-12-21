@@ -1,8 +1,15 @@
-<!--
-Describe in a few sentences of plain prose what this PR solves and why. Do not use lists.
-Reference the issue it resolves with "fixes: #<issue>", or "related to: #<issue>" when it does not resolve it.
-LLM-written? Check AGENTS.md rejected features and existing PRs first, apply skills/unslop/SKILL.md and keep it short.
-Fill in the visible AI usage line with every model that authored or modified these changes, including versions when known. Tool names alone are insufficient. If no AI authored any changes, write "AI usage: No AI was used." Do not leave a placeholder or guess a model identity.
--->
+## Summary
+<!-- Describe what this pull request changes and why. -->
 
-AI usage:
+## Related Issue
+<!-- Link the related issue if applicable (e.g., Fixes #123). -->
+
+## Testing
+- [ ] `./gradlew testDebugUnitTest` passes
+- [ ] `./gradlew assembleDebug` succeeds
+
+## Checklist
+- [ ] My changes follow the guidelines in [CONTRIBUTING.md](CONTRIBUTING.md)
+- [ ] Changes are focused on a single feature or bug fix
+- [ ] Any new dependencies or assets comply with GPLv3 ([LICENSE](LICENSE))
+- [ ] No secrets, keystores, or build artifacts are included

@@ -1,0 +1,31 @@
+{
+  "versionCode": 18,
+  "versionName": "3.6.0",
+  "downloadUrl": "https://github.com/utkpjpt/Baobei/releases/download/v3.6.0/Baobei-v3.6.0.apk",
+  "size": "60.6 MB",
+  "releaseDate": "21 December 2026",
+  "bannerUrl": "https://raw.githubusercontent.com/utkpjpt/Baobei/main/Banner/Update.png",
+  "changelog": [
+    {
+      "title": "Crystal Butterfly Identity & Fly-Away Splash",
+      "description": "Replaced the app icon and all in-app logos with the faceted amber crystal butterfly, complete with a smooth wing-flutter fly-away opening animation."
+    },
+    {
+      "title": "Soothing Dynamic Breathing Themes",
+      "description": "Added a live, breathing warm-ambient gradient theme overlay with subtle texture for a calmer, living UI."
+    },
+    {
+      "title": "New Track Transitions (Shatter Default)",
+      "description": "Set 3D Shatter as the default music change transition and added Meltdown, Bouncy, and Rubberband transition styles."
+    },
+    {
+      "title": "Performance, Refresh Rate & R8 Optimization",
+      "description": "Enabled full R8 minification & resource shrinking, forced max supported refresh rate (90/120/144Hz), and GPU hardware composition."
+    },
+    {
+      "title": "Cleaner Home, Bigger Text & Playback Fixes",
+      "description": "Removed floating top-bar headlines, moved category pills down beside Support with larger touch targets, raised minimum text size to 16sp, and fixed unexpected autoplay on headset reconnect."
+    }
+  ],
+  "additionalNotes": "If you run into any issues, please download your local logs and open an issue on GitHub (github.com/utkpjpt/Baobei/issues)."
+}

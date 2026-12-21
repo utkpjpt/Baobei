@@ -1,2 +1,20 @@
-# Preserve bundled upstream license text verbatim.
-shared/src/commonMain/composeResources/files/licenses/glyphmind/** -whitespace
+# Default line endings for cross-platform development
+* text=auto eol=lf
+
+# Windows batch scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Gradle wrapper shell script must use LF
+gradlew text eol=lf
+
+# Binary assets
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.otf binary
+*.ttf binary
+*.webm binary
+*.db binary
+*.jar binary

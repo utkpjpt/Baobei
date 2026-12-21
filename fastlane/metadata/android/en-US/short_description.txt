@@ -1,1 +1,0 @@
-Liquid Glass music client with Auto-Mix DJ engine and Melt transitions for Android

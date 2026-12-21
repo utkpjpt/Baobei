@@ -1,140 +1,111 @@
 <div align="center">
+  <img src="app/src/main/res/drawable/ic_notification.png" alt="Obsidian Music Logo" width="120"/>
 
-<img src="assets/baobei-banner.png" alt="Baobei — Future Design & Matrix Dotted Music Player" width="100%" />
+  # Obsidian Music
 
-<br /><br />
+  <p align="center">
+    <strong>A modern Android music player built with Kotlin, Jetpack Compose, Media3, and custom audio DSP.</strong>
+  </p>
 
-<img src="assets/baobei-icon.png" alt="Baobei app icon" width="112" height="112" />
+  <p align="center">
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge" alt="GNU GPL v3.0" />
+    </a>
+    <a href="https://github.com/Varun7009/Obsidian-Music/releases">
+      <img src="https://img.shields.io/github/v/release/Varun7009/Obsidian-Music?style=for-the-badge&labelColor=0d1117" alt="Latest release" />
+    </a>
+    <a href="https://t.me/obsidianmusichelp">
+      <img src="https://img.shields.io/badge/Telegram-Join%20Chat-2CA5E0?style=for-the-badge&logo=telegram" alt="Join Telegram" />
+    </a>
+    <img src="https://img.shields.io/badge/Kotlin-2.0.20-7F52FF?style=for-the-badge&logo=kotlin" alt="Kotlin" />
+    <img src="https://img.shields.io/badge/Jetpack_Compose-UI-4285F4?style=for-the-badge&logo=android" alt="Jetpack Compose" />
+  </p>
 
-<h1>Baobei</h1>
-
-<p><strong>A Future Design &amp; Matrix Dotted music player for Android featuring monochrome dot-matrix telemetry, interactive dotted scrubbing, Vinyl Disc &amp; Cassette player views, an offline &amp; live Auto-Mix DJ engine, AI DJ Mix generation, and universal playlist import.</strong></p>
-
-<p>
-  <a href="https://github.com/utkpjpt/Baobei/releases/latest">
-    <img src="https://img.shields.io/github/v/release/utkpjpt/Baobei?style=for-the-badge&color=ea1537&labelColor=0d1117" alt="Latest release" />
-  </a>
-  <a href="https://github.com/utkpjpt/Baobei/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/utkpjpt/Baobei?style=for-the-badge&color=e5e5e5&labelColor=0d1117" alt="GPL-3.0 License" />
-  </a>
-  <a href="https://github.com/utkpjpt/Baobei/releases">
-    <img src="https://img.shields.io/github/downloads/utkpjpt/Baobei/total?style=for-the-badge&color=8e9492&labelColor=0d1117" alt="Total downloads" />
-  </a>
-</p>
-
-<p>
-  <a href="#changelog-v215">Changelog</a> ·
-  <a href="#download">Download APK</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#future-design--matrix-dotted-ui">Future Design</a> ·
-  <a href="#auto-mix-dj-engine">Auto-Mix DJ</a> ·
-  <a href="#build-from-source">Build from Source</a>
-</p>
-
+  [**Download**](#download) · [**Features**](#features) · [**Tech Stack**](#tech-stack) · [**Building**](#building-from-source) · [**Contributing**](#contributing) · [**Support**](#support) · [**Disclaimer**](#disclaimer) · [**License**](#license)
 </div>
 
----
-
-## Changelog (v2.1.5)
-
-- **Layered Grid Mesh & Red Selection** — Added grid-type mesh (denser upper layers) on Player, Top Bar, and Navigation Bar with `#EA1537` red selection in both Dark and Light modes.
-- **Light Mode Contrast & Lifted Liquid** — Fixed Player/Lyrics light-mode contrast, removed Speed Dial whitish glare and `NOW PLAYING` header, and added lifted liquid containers on Artist monthly-audience and Album song lists.
-- **Streamlined Settings & Expressive MiniPlayer** — Enlarged Settings icons with greyish-tinted tiles, fixed Expressive MiniPlayer, and removed clutter toggles.
-- **BitChord Audio & ONNX Suite** — Integrated BitChord's AutoMix ONNX models, AutoMix Performance, Disable on Speakerphone, Karaoke Mode, Spatial Audio, Bit-Perfect Output, Output Precision, Smart Audio Alignment, Miniplayer Art Transition, and Spotify Login.
-
-## Changelog (v2.1.4)
-
-- **Future Design & Matrix Dotted Design** — Rebuilt monochrome obsidian palette (`#1A1D1C`), signature red accent (`#EA1537`), translucent gradient dot-matrix canvas across every screen, and `Ndot 57 Aligned` dot-matrix display typography.
-- **New Dot-Matrix `B.` Icon Repo-Wide** — Updated adaptive launcher icon, splash graphic, Play Store asset, desktop icons, iOS icon, and README banner.
-- **Interactive Dotted Scrubber & Stereo Telemetry** — Tap or drag directly on the dotted progress track to scrub smoothly, with `NOW PLAYING` header and live `AUDIO // STEREO` telemetry.
-- **Square / Vinyl Disc / Vintage Cassette Artwork** — Switch between clean Square artwork, spinning Vinyl Disc, and animated analog Cassette tape on the full Player.
-- **Compact 2x2 Home Grid & Unified Top Bar** — Clean 2x2 Home Speed Dial cards, de-cluttered discovery feed, solid monochrome MiniPlayer, and squarish bottom dock with active red dot.
-- **Monochrome Library & Squarish Settings Boxes** — Monochrome cover treatment across Library, crisp heart Liked Songs icon, shiny Baobei Wrapped badge, dot-matrix Artist/Album/Playlist headers, and 2-column oversized-icon Settings tiles.
-- **Lighter CPU / GPU Overhead** — Removed heavy glass blur and bounds morphing passes for responsive `120 Hz+` scrolling and R8-optimized release APKs.
+> [!IMPORTANT]
+> Obsidian Music is an independent third-party audio player and client. It is not affiliated with, endorsed by, or connected to YouTube, Google, Spotify, or any third-party service in any way. Use it at your own discretion.
 
 ---
 
-## Features
+> **Community & Support:** Have a feature request or found a bug? [Join our Telegram group](https://t.me/obsidianmusichelp) or open an issue on [GitHub](https://github.com/Varun7009/Obsidian-Music/issues).
 
-- **Future Design & Matrix Dotted UI** — App-wide translucent dot-matrix gradient backdrop, crisp squarish tiles with subtle edge sheen, rolling tabular timers, and hardware-accelerated high-refresh-rate motion.
-- **Auto-Mix DJ Engine (Offline & Live)** — Real-time and offline BPM beat-matching, Camelot harmonic key alignment, elemental stem mixing, phrase-aware transition cueing, and gapless audio scheduling.
-- **Creative Tuning FX** — Toggleable beat-locked effects including Stereo / Ping-Pong / Warm Tape / Filtered sync delay, Room / Plate / Hall reverb blooms, echo freeze, tape stops, and bass drops.
-- **AI DJ Mix Generator** — Prompt-based playlist and concert mix builder for natural-language mood, genre, tempo, and vibe prompts.
-- **Spotify, Apple Music & Universal Import** — Paste playlist links directly from Spotify, Apple Music, YouTube, Deezer, Tidal, or Amazon Music to bring your libraries into Baobei.
-- **Private App-Internal Storage** — Downloaded songs and album artwork are stored cleanly inside Baobei so they never clutter your device photo gallery or media scanner.
-- **Ad-Free YouTube Music Streaming** — Stream tracks and music videos with or without signing in, complete with synced lyrics (translations & romanization), offline caching, audio normalization, equalizer, Shazam recognition, Last.fm / ListenBrainz scrobbling, Listen Together, Android Auto, and Google Cast / DLNA support.
-- **Direct In-App Updates** — Checks [`utkpjpt/Baobei`](https://github.com/utkpjpt/Baobei/releases) natively for seamless updates.
+**Obsidian Music** is a feature-rich Android audio player combining local lossless playback (including native `libFLAC` decoding), streaming support, fluid synced lyrics with shader-driven visuals, and a custom Material 3 Compose UI.
 
----
+## <a id="features"></a>Features
 
-## Future Design & Matrix Dotted UI
+- **Modern Compose UI:** Reactive interface built with Jetpack Compose and Material 3.
+- **Immersive Player & Fluid Visuals:** Full-screen player with real-time dynamic warp visuals, frosted glass blur surfaces, animated canvas art, and physics-driven transitions.
+- **Real-Time Synced Lyrics:** Line- and word-level synced lyrics with multiple visual styles, translation support, and multiple lyric providers.
+- **Custom Audio DSP:** Powered by **Media3 (ExoPlayer)**, native **libFLAC** decoding, precision audio sink, crossfade/automix transitions, and **JadOO DSP** audio processing.
+- **Native System Integration:** Media3 `MediaSessionService` background playback, lock-screen media controls, home-screen widgets, and sleep timer.
+- **Library & Import Support:** Local folder scanning, playlists, liked tracks, offline downloads with embedded metadata tags, and playlist/track import backed by Room Database.
 
-| Element | Design Highlight |
-| --- | --- |
-| **Dot-Matrix Backdrop** | Monochrome gradient dot-matrix canvas rendered efficiently across Home, Search, Library, Player, and Settings |
-| **Player Presentation** | `NOW PLAYING` header, `AUDIO // STEREO` badge, interactive dotted seek bar, and `SQUARE / DISC / TAPE` artwork toggle |
-| **Navigation & MiniPlayer** | Unified squarish top bar, compact squarish bottom dock, and solid obsidian/ivory MiniPlayer with `#EA1537` progress track |
-| **Library & Settings** | Monochrome Library cards, crisp heart Liked Songs silhouette, shiny Wrapped highlight, and bold squarish Settings category tiles |
+## <a id="download"></a>Download
 
----
+- **Latest Release (`v3.5.3`):** [Download ObsidianMusic-v3.5.3.apk](https://github.com/Varun7009/Obsidian-Music/releases/download/V3.5.3/ObsidianMusic-v3.5.3.apk) (78.5 MB)
+- **All Releases:** [GitHub Releases](https://github.com/Varun7009/Obsidian-Music/releases)
 
-## Auto-Mix DJ Engine
+> Sideloading requires enabling *"Install unknown apps"* for the browser or file manager you download the APK with.
 
-| Mode / Toggle | Description |
-| --- | --- |
-| **Crossfade** | Smooth overlapping transitions (`1–15s`) with calibrated gain curves |
-| **Auto-Mix** | Beat-matched offline & live BPM tempo sync, Camelot harmonic alignment, and elemental stem/bass swap |
-| **Creative Tuning** | Beat-locked sync delay (`Auto`, `Stereo`, `Ping-Pong`, `Warm Tape`, `Filtered Echo`, `Slapback`) and reverb blooms (`Auto`, `Room`, `Plate`, `Hall`) |
+## <a id="tech-stack"></a>Tech Stack
 
----
+- **Language & Build:** Kotlin (`2.0.20`), Android Gradle Plugin (`8.9.1`), KSP
+- **UI:** Jetpack Compose, Material 3, Haze, Cupertino Compose
+- **Playback & Audio:** AndroidX Media3 (`ExoPlayer`, `HLS`, `DASH`, `Session`), native `libFLAC` (C/C++ via NDK & CMake)
+- **Architecture & DI:** MVVM, Coroutines & Flow, Dagger Hilt
+- **Networking & Storage:** OkHttp, Coil, Room Database, WorkManager
 
-## Download
+## <a id="building-from-source"></a>Building from Source
 
-Baobei publishes 64-bit (`arm64-v8a`) R8-optimized Android release APKs (`com.baobei.music`, Android 7.0+ / API 24+):
+### Prerequisites
+- **JDK:** 17
+- **Android Studio** (or Android SDK CLI tools)
+- **Android SDK:** `compileSdk 36` (`minSdk 24`, `targetSdk 35`)
+- **NDK:** `27.0.12077973`
+- **CMake:** `3.22.1`
 
-1. Open the [**Latest Baobei Release**](https://github.com/utkpjpt/Baobei/releases/latest) on GitHub.
-2. Download **`Baobei-v2.1.5.apk`** (or the newest versioned APK).
-3. Install the APK on your Android device — future versions can update directly from **Settings → Updates** inside Baobei.
+### Steps
 
-> **Installation note:** See [Android install guide](docs/install/android.md) if you need help enabling unknown app sources or configuring Android Auto.
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/Varun7009/Obsidian-Music.git
+   cd Obsidian-Music
+   ```
+2. Open the project in **Android Studio** (or set `ANDROID_HOME` in your environment).
+3. Build a debug APK (release signing via `keystore.properties` is optional—see [keystore.properties.example](keystore.properties.example)—and falls back to debug signing when absent):
+   ```bash
+   ./gradlew assembleDebug
+   ```
+4. Run unit tests:
+   ```bash
+   ./gradlew testDebugUnitTest
+   ```
+5. Install directly from Android Studio (**Run**) or via `adb install`.
 
----
+## <a id="contributing"></a>Contributing
 
-## Build from Source
+Contributions are welcome! Please review our [Contributing Guide](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), and [Security Policy](SECURITY.md) before submitting a Pull Request.
 
-Requires Android SDK (API 37) and JDK 25 (`JAVA_HOME` configured):
+[**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Security Policy**](SECURITY.md) · [**Third-Party Licenses**](THIRD_PARTY_LICENSES.md)
 
-```sh
-git clone https://github.com/utkpjpt/Baobei.git
-cd Baobei
-./gradlew :androidApp:assembleRelease
-```
+## <a id="support"></a>Support
 
-On Windows PowerShell:
+- **Buy Me a Coffee:** [buymeacoffee.com/varun7009](https://buymeacoffee.com/varun7009)
+- **GitHub:** [Varun7009/Obsidian-Music](https://github.com/Varun7009/Obsidian-Music)
+- **Telegram:** [Join Obsidian Telegram](https://t.me/obsidianmusichelp)
 
-```powershell
-.\gradlew.bat :androidApp:assembleRelease --no-daemon --console=plain
-```
+## <a id="disclaimer"></a>Disclaimer & Legal Notice
 
-Run the unit tests:
+Obsidian Music is an independent, community-driven audio player and client. It is **not** affiliated with Google LLC, YouTube, Spotify, or any of their parent companies.
 
-```sh
-./gradlew :shared:testAndroidHostTest
-```
+- **No Media Hosting:** Obsidian Music does not host, upload, or store copyrighted media files. It operates strictly as a local player and client interface to user-accessible or public APIs.
+- **User Responsibility:** Users are responsible for ensuring their use of external streaming or metadata services complies with applicable local laws and service terms.
+- **Copyleft:** Obsidian Music is free software under the GPLv3. Any redistribution of binaries must also provide the Corresponding Source under the same license.
 
----
+## <a id="license"></a>License
 
-## Disclaimer & License
+Obsidian Music is free software released under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for the full license text.
 
-- Baobei is an independent, open-source music client and is not affiliated with, endorsed by, or connected to Google LLC, YouTube, Spotify, Apple, or any third-party streaming service. All trademarks belong to their respective owners.
-- Released under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**.
-
-<div align="center">
-
----
-
-**Baobei** — Developed by **Utkarsh** ([`utkpjpt`](https://github.com/utkpjpt))
-
-*For my loved ones.*
-
-</div>
+Third-party libraries, native codecs (`libFLAC`), extractors, shaders, typography assets, and audio DSP credits are documented in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
