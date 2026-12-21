@@ -1,57 +1,55 @@
 <div align="center">
-  <img src="app/src/main/res/drawable/ic_notification.png" alt="Obsidian Music Logo" width="120"/>
+  <img src="app/src/main/res/drawable/baobei_butterfly_logo.png" alt="Baobei Logo" width="128"/>
 
-  # Obsidian Music
+  # Baobei
 
   <p align="center">
-    <strong>A modern Android music player built with Kotlin, Jetpack Compose, Media3, and custom audio DSP.</strong>
+    <strong>A modern, lossless Android music player built with Kotlin, Jetpack Compose, Media3, and custom audio DSP.</strong>
   </p>
 
   <p align="center">
     <a href="LICENSE">
-      <img src="https://img.shields.io/badge/License-GPLv3-blue.svg?style=for-the-badge" alt="GNU GPL v3.0" />
+      <img src="https://img.shields.io/badge/License-GPLv3-FF984A.svg?style=for-the-badge" alt="GNU GPL v3.0" />
     </a>
-    <a href="https://github.com/Varun7009/Obsidian-Music/releases">
-      <img src="https://img.shields.io/github/v/release/Varun7009/Obsidian-Music?style=for-the-badge&labelColor=0d1117" alt="Latest release" />
-    </a>
-    <a href="https://t.me/obsidianmusichelp">
-      <img src="https://img.shields.io/badge/Telegram-Join%20Chat-2CA5E0?style=for-the-badge&logo=telegram" alt="Join Telegram" />
+    <a href="https://github.com/utkpjpt/Baobei/releases">
+      <img src="https://img.shields.io/github/v/release/utkpjpt/Baobei?style=for-the-badge&color=FF984A&labelColor=140B08" alt="Latest release" />
     </a>
     <img src="https://img.shields.io/badge/Kotlin-2.0.20-7F52FF?style=for-the-badge&logo=kotlin" alt="Kotlin" />
     <img src="https://img.shields.io/badge/Jetpack_Compose-UI-4285F4?style=for-the-badge&logo=android" alt="Jetpack Compose" />
   </p>
 
-  [**Download**](#download) · [**Features**](#features) · [**Tech Stack**](#tech-stack) · [**Building**](#building-from-source) · [**Contributing**](#contributing) · [**Support**](#support) · [**Disclaimer**](#disclaimer) · [**License**](#license)
+  <img src="Banner/Update.png" alt="Baobei v3.6.0 Crystal Butterfly Edition Banner" width="760"/>
+
+  <br/><br/>
+
+  [**Download**](#download) · [**Features**](#features) · [**Tech Stack**](#tech-stack) · [**Building**](#building-from-source) · [**Support**](#support) · [**Disclaimer**](#disclaimer) · [**License**](#license)
 </div>
 
 > [!IMPORTANT]
-> Obsidian Music is an independent third-party audio player and client. It is not affiliated with, endorsed by, or connected to YouTube, Google, Spotify, or any third-party service in any way. Use it at your own discretion.
+> **Baobei** is an independent third-party audio player and client developed by **Utkarsh (`@utkpjpt`)**. It is not affiliated with, endorsed by, or connected to YouTube, Google, Spotify, or any third-party service in any way. Use it at your own discretion.
 
 ---
 
-> **Community & Support:** Have a feature request or found a bug? [Join our Telegram group](https://t.me/obsidianmusichelp) or open an issue on [GitHub](https://github.com/Varun7009/Obsidian-Music/issues).
-
-**Obsidian Music** is a feature-rich Android audio player combining local lossless playback (including native `libFLAC` decoding), streaming support, fluid synced lyrics with shader-driven visuals, and a custom Material 3 Compose UI.
-
 ## <a id="features"></a>Features
 
-- **Modern Compose UI:** Reactive interface built with Jetpack Compose and Material 3.
-- **Immersive Player & Fluid Visuals:** Full-screen player with real-time dynamic warp visuals, frosted glass blur surfaces, animated canvas art, and physics-driven transitions.
-- **Real-Time Synced Lyrics:** Line- and word-level synced lyrics with multiple visual styles, translation support, and multiple lyric providers.
-- **Custom Audio DSP:** Powered by **Media3 (ExoPlayer)**, native **libFLAC** decoding, precision audio sink, crossfade/automix transitions, and **JadOO DSP** audio processing.
-- **Native System Integration:** Media3 `MediaSessionService` background playback, lock-screen media controls, home-screen widgets, and sleep timer.
-- **Library & Import Support:** Local folder scanning, playlists, liked tracks, offline downloads with embedded metadata tags, and playlist/track import backed by Room Database.
+- **Crystal Butterfly Identity & Polished Opening:** Custom amber/ruby crystal butterfly icon and in-app branding, with a 3D wing-flutter opening splash, sparkling crystal-dust trail, S-curve fly-away takeoff, and a sleek 3-page animated onboarding flow.
+- **Immersive Player & Track Transitions:** Default **3D Shatter** music change transition plus **Meltdown**, **Bouncy**, **Rubberband**, **Sketch**, and **Classic** styles.
+- **Real-Time Synced Lyrics:** Line- and word-level synced lyrics featuring **Focus**, **Dynamic**, **Kinetic**, **Timeline**, and **Classic** styles with translation support and multiple lyric providers.
+- **Studio Lossless Audio & DSP:** Powered by **Media3 (ExoPlayer)**, native **libFLAC** C/C++ decoding, precision audio sink, crossfade/AutoMix transitions, and **JadOO DSP** processing.
+- **Display & Playback Controls:** Toggles in **Settings → Appearance** for **Haptic Feedback**, **Auto-Play on Bluetooth** (off by default), **90 Hz Fixed**, and **Max Refresh Rate** (120/144Hz), with GPU hardware composition and 16sp minimum typography.
+- **Flexible Sign-In:** Sign in to YouTube Music via built-in **Browser Login** or paste cookies directly with **Login via Token**.
+- **Optimized Performance:** Full **R8** minification and resource shrinking (**60.6 MB** release APK), home-screen widgets, Android Auto, offline downloads, and sleep timer.
 
 ## <a id="download"></a>Download
 
-- **Latest Release (`v3.5.3`):** [Download ObsidianMusic-v3.5.3.apk](https://github.com/Varun7009/Obsidian-Music/releases/download/V3.5.3/ObsidianMusic-v3.5.3.apk) (78.5 MB)
-- **All Releases:** [GitHub Releases](https://github.com/Varun7009/Obsidian-Music/releases)
+- **Latest Release (`v3.6.0`):** [Download Baobei-v3.6.0.apk](https://github.com/utkpjpt/Baobei/releases/download/v3.6.0/Baobei-v3.6.0.apk) (60.6 MB)
+- **All Releases:** [GitHub Releases](https://github.com/utkpjpt/Baobei/releases)
 
 > Sideloading requires enabling *"Install unknown apps"* for the browser or file manager you download the APK with.
 
 ## <a id="tech-stack"></a>Tech Stack
 
-- **Language & Build:** Kotlin (`2.0.20`), Android Gradle Plugin (`8.9.1`), KSP
+- **Language & Build:** Kotlin (`2.0.20`), Android Gradle Plugin, KSP, R8 Optimization
 - **UI:** Jetpack Compose, Material 3, Haze, Cupertino Compose
 - **Playback & Audio:** AndroidX Media3 (`ExoPlayer`, `HLS`, `DASH`, `Session`), native `libFLAC` (C/C++ via NDK & CMake)
 - **Architecture & DI:** MVVM, Coroutines & Flow, Dagger Hilt
@@ -70,42 +68,33 @@
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/Varun7009/Obsidian-Music.git
-   cd Obsidian-Music
+   git clone https://github.com/utkpjpt/Baobei.git
+   cd Baobei
    ```
 2. Open the project in **Android Studio** (or set `ANDROID_HOME` in your environment).
-3. Build a debug APK (release signing via `keystore.properties` is optional—see [keystore.properties.example](keystore.properties.example)—and falls back to debug signing when absent):
+3. Build the R8-optimized release APK (configure `keystore.properties` or place your keystore at `keystore/baobei-release.jks`):
    ```bash
-   ./gradlew assembleDebug
+   ./gradlew :app:assembleRelease
    ```
-4. Run unit tests:
-   ```bash
-   ./gradlew testDebugUnitTest
-   ```
-5. Install directly from Android Studio (**Run**) or via `adb install`.
-
-## <a id="contributing"></a>Contributing
-
-Contributions are welcome! Please review our [Contributing Guide](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), and [Security Policy](SECURITY.md) before submitting a Pull Request.
-
-[**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Security Policy**](SECURITY.md) · [**Third-Party Licenses**](THIRD_PARTY_LICENSES.md)
+4. Install directly from Android Studio (**Run**) or via `adb install`.
 
 ## <a id="support"></a>Support
 
-- **Buy Me a Coffee:** [buymeacoffee.com/varun7009](https://buymeacoffee.com/varun7009)
-- **GitHub:** [Varun7009/Obsidian-Music](https://github.com/Varun7009/Obsidian-Music)
-- **Telegram:** [Join Obsidian Telegram](https://t.me/obsidianmusichelp)
+- **Developer:** Utkarsh ([@utkpjpt](https://github.com/utkpjpt))
+- **UPI:** `utkarshprp23-2@oksbi`
+- **GitHub:** [utkpjpt/Baobei](https://github.com/utkpjpt/Baobei)
+- **Issues & Feedback:** [GitHub Issues](https://github.com/utkpjpt/Baobei/issues)
 
 ## <a id="disclaimer"></a>Disclaimer & Legal Notice
 
-Obsidian Music is an independent, community-driven audio player and client. It is **not** affiliated with Google LLC, YouTube, Spotify, or any of their parent companies.
+**Baobei** is an independent, community-driven audio player and client. It is **not** affiliated with Google LLC, YouTube, Spotify, or any of their parent companies.
 
-- **No Media Hosting:** Obsidian Music does not host, upload, or store copyrighted media files. It operates strictly as a local player and client interface to user-accessible or public APIs.
+- **No Media Hosting:** Baobei does not host, upload, or store copyrighted media files. It operates strictly as a local player and client interface to user-accessible or public APIs.
 - **User Responsibility:** Users are responsible for ensuring their use of external streaming or metadata services complies with applicable local laws and service terms.
-- **Copyleft:** Obsidian Music is free software under the GPLv3. Any redistribution of binaries must also provide the Corresponding Source under the same license.
+- **Copyleft:** Baobei is free software under the GPLv3. Any redistribution of binaries must also provide the Corresponding Source under the same license.
 
 ## <a id="license"></a>License
 
-Obsidian Music is free software released under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for the full license text.
+**Baobei** is free software released under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for the full license text.
 
 Third-party libraries, native codecs (`libFLAC`), extractors, shaders, typography assets, and audio DSP credits are documented in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
