@@ -170,7 +170,7 @@ class MainActivity : ComponentActivity() {
             ObsidianTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF000000)
+                    color = Color(0xFF000000),
                 ) {
                     val prefs = remember { getSharedPreferences("obsidian_prefs", Context.MODE_PRIVATE) }
                     var showSplashOverlay by remember { mutableStateOf(true) }

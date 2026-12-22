@@ -8,33 +8,33 @@ val MoltenOrangeAlt = Color(0xFFC2BAAE) // slightly lighter
 val AccentLight     = Color(0xFFF0EBE1) // very light
 val AccentDark      = Color(0xFF8A8275) // darker shade
 
-// ── Surface Tokens (Dark - Pure OLED Black & Neutral Grays) ──────────────────
-val Surface0 = Color(0xFF000000)  // Deepest background (pure pitch black)
-val Surface1 = Color(0xFF121212)  // Cards, bottom nav bar
-val Surface2 = Color(0xFF1A1A1A)  // Elevated cards, search row bg
-val Surface3 = Color(0xFF242424)  // Highest-elevation surfaces (drawers, sheets)
+// ── Surface Tokens (Dark - Same-Hue Warm Obsidian) ────────────────────────────
+val Surface0 = Color(0xFF0B0A09)  // Deepest warm obsidian canvas
+val Surface1 = Color(0xFF141311)  // Cards, bottom nav bar
+val Surface2 = Color(0xFF1D1B18)  // Elevated cards, search row bg
+val Surface3 = Color(0xFF272420)  // Highest-elevation surfaces (drawers, sheets)
 
-// ── Surface Tokens (Light) ────────────────────────────────────────────────────
-val SurfaceLight0 = Color(0xFFFFFFFF)
-val SurfaceLight1 = Color(0xFFF4F4F8)
-val SurfaceLight2 = Color(0xFFEAEBF0)
-val SurfaceLight3 = Color(0xFFDFE0E8)
+// ── Surface Tokens (Light - Same-Hue Warm Stone, WCAG AA Verified) ────────────
+val SurfaceLight0 = Color(0xFFF7F5F1)
+val SurfaceLight1 = Color(0xFFFFFFFF)
+val SurfaceLight2 = Color(0xFFEEEBE5)
+val SurfaceLight3 = Color(0xFFE3DFD7)
 
 // ── Text / Content ────────────────────────────────────────────────────────────
-val TextPrimaryDark    = Color(0xFFFFFFFF)
-val TextSecondaryDark  = Color(0xFFB0B8C8)
-val TextMutedDark      = Color(0xFF6B7280)
-val TextDisabledDark   = Color(0xFF3A3D50)
+val TextPrimaryDark    = Color(0xFFFAF9F7)
+val TextSecondaryDark  = Color(0xFFBDB7AE)
+val TextMutedDark      = Color(0xFF8C857B)
+val TextDisabledDark   = Color(0xFF4F4B45)
 
-val TextPrimaryLight   = Color(0xFF0E0E14)
-val TextSecondaryLight = Color(0xFF5C6070)
-val TextMutedLight     = Color(0xFF9BA3B0)
-val TextDisabledLight  = Color(0xFFCFD0D8)
+val TextPrimaryLight   = Color(0xFF161412)
+val TextSecondaryLight = Color(0xFF4F4A43)
+val TextMutedLight     = Color(0xFF756E65)
+val TextDisabledLight  = Color(0xFFC4BFB6)
 
 // ── Borders / Dividers ────────────────────────────────────────────────────────
-val BorderDark    = Color(0xFF1F1F1F)
-val BorderDarkAlt = Color(0xFF2A2A2A)
-val DividerLight  = Color(0xFFEAEAEE)
+val BorderDark    = Color(0xFF23211E)
+val BorderDarkAlt = Color(0xFF312E29)
+val DividerLight  = Color(0xFFE1DDD5)
 
 // ── Semantic ──────────────────────────────────────────────────────────────────
 val SuccessGreen  = Color(0xFF2ECC71)

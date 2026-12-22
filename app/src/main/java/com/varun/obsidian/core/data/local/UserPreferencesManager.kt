@@ -900,6 +900,27 @@ class UserPreferencesManager @Inject constructor(
             _skipSilenceEnabledFlow.value = value
         }
 
+    // ── Light Mode & Dynamic UI Theme ──
+    private val _lightModeEnabledFlow = MutableStateFlow(prefs.getBoolean("light_mode_enabled", false))
+    val lightModeEnabledFlow: StateFlow<Boolean> = _lightModeEnabledFlow.asStateFlow()
+
+    var lightModeEnabled: Boolean
+        get() = _lightModeEnabledFlow.value
+        set(value) {
+            prefs.edit().putBoolean("light_mode_enabled", value).apply()
+            _lightModeEnabledFlow.value = value
+        }
+
+    private val _dynamicUiThemeFlow = MutableStateFlow(prefs.getBoolean("dynamic_ui_theme", true))
+    val dynamicUiThemeFlow: StateFlow<Boolean> = _dynamicUiThemeFlow.asStateFlow()
+
+    var dynamicUiTheme: Boolean
+        get() = _dynamicUiThemeFlow.value
+        set(value) {
+            prefs.edit().putBoolean("dynamic_ui_theme", value).apply()
+            _dynamicUiThemeFlow.value = value
+        }
+
     // ── Spatial Audio Setting ──
     private val _spatialAudioEnabledFlow = MutableStateFlow(prefs.getBoolean("spatial_audio_enabled", false))
     val spatialAudioEnabledFlow: StateFlow<Boolean> = _spatialAudioEnabledFlow.asStateFlow()

@@ -396,4 +396,48 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+
+    suspend fun searchForAiDj(query: String): List<SearchResult> = withContext(Dispatchers.IO) {
+        try {
+            musicService.searchYouTubeMusic(
+                query = query,
+                filterParams = com.varun.obsidian.core.music.SearchFilter.SONGS.params,
+            ).results
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            emptyList()
+        }
+    }
+
+    fun playAiDjSet(tracks: List<SearchResult>, startIndex: Int = 0, shuffle: Boolean = false) {
+        if (tracks.isEmpty()) return
+        viewModelScope.launch {
+            val mediaItems = withContext(Dispatchers.IO) {
+                tracks.map { musicService.buildMediaItem(it) }
+            }
+            if (mediaItems.isNotEmpty()) {
+                playbackController.playPlaylist(
+                    mediaItems = mediaItems,
+                    startIndex = startIndex.coerceIn(0, mediaItems.lastIndex),
+                    sourceType = QueueSourceType.PLAYLIST,
+                    sourceId = "ai_dj_set",
+                    shuffle = shuffle,
+                )
+            }
+        }
+    }
+
+    suspend fun saveAiDjPlaylist(title: String, tracks: List<SearchResult>): Boolean = withContext(Dispatchers.IO) {
+        try {
+            if (tracks.isEmpty()) return@withContext false
+            val playlistId = playlistRepository.createPlaylist(title.trim().ifEmpty { "Baobei AI DJ Set" })
+            tracks.forEach { track ->
+                playlistRepository.addTrackToPlaylist(playlistId, track)
+            }
+            true
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            false
+        }
+    }
 }

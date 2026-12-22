@@ -1,30 +1,30 @@
 {
-  "versionCode": 18,
-  "versionName": "3.6.0",
-  "downloadUrl": "https://github.com/utkpjpt/Baobei/releases/download/v3.6.0/Baobei-v3.6.0.apk",
+  "versionCode": 19,
+  "versionName": "3.6.1",
+  "downloadUrl": "https://github.com/utkpjpt/Baobei/releases/download/v3.6.1/Baobei-v3.6.1.apk",
   "size": "60.6 MB",
-  "releaseDate": "21 December 2026",
+  "releaseDate": "22 December 2026",
   "bannerUrl": "https://raw.githubusercontent.com/utkpjpt/Baobei/main/Banner/Update.png",
   "changelog": [
     {
-      "title": "Crystal Butterfly Identity & Fly-Away Splash",
-      "description": "Replaced the app icon and all in-app logos with the faceted amber crystal butterfly, complete with a smooth wing-flutter fly-away opening animation."
+      "title": "Liquid Glass AI DJ Mix Studio",
+      "description": "Added a floating AI DJ pill right above the mini player with ~80% heavy frosted Haze backdrop blur, eased same-hue gradient wash, and zero hard borders."
     },
     {
-      "title": "Soothing Dynamic Breathing Themes",
-      "description": "Added a live, breathing warm-ambient gradient theme overlay with subtle texture for a calmer, living UI."
+      "title": "Harmonic Concert Mode & Instant Library Save",
+      "description": "Generate mood-matched sets with Concert Mode energy arc (Opener → Rising → Peak → Closer), By Songs / By Duration rolling steppers, Play Set, Shuffle, and Save directly to Library."
     },
     {
-      "title": "New Track Transitions (Shatter Default)",
-      "description": "Set 3D Shatter as the default music change transition and added Meltdown, Bouncy, and Rubberband transition styles."
+      "title": "Motion Polish & Predictive Back",
+      "description": "Added Android Predictive Back gesture, floating prompt label, sticky shrinking header, scroll-snap mood chips, staggered track entrances, spring press + click blur bloom, and celebratory save feedback."
     },
     {
-      "title": "Performance, Refresh Rate & R8 Optimization",
-      "description": "Enabled full R8 minification & resource shrinking, forced max supported refresh rate (90/120/144Hz), and GPU hardware composition."
+      "title": "Polished Crystal Butterfly Opening Animation",
+      "description": "Rebuilt the app opening splash for smoother 60fps spring settle, subtle radial light sweep, staggered wordmark glide, and silky fast dissolve."
     },
     {
-      "title": "Cleaner Home, Bigger Text & Playback Fixes",
-      "description": "Removed floating top-bar headlines, moved category pills down beside Support with larger touch targets, raised minimum text size to 16sp, and fixed unexpected autoplay on headset reconnect."
+      "title": "Spotify Cover Art & Copy Token ID",
+      "description": "Updated Spotify setup for cover art & Canvas fetching with a one-tap Copy Token ID button and animated confirmation."
     }
   ],
   "additionalNotes": "If you run into any issues, please download your local logs and open an issue on GitHub (github.com/utkpjpt/Baobei/issues)."

@@ -415,6 +415,7 @@ fun HomeScreen(
     var showLoginDialog by remember { mutableStateOf(false) }
     var showSupportDialog by remember { mutableStateOf(false) }
     var isSupportOverlayVisible by remember { mutableStateOf(false) }
+    var showAiDjOverlay by remember { mutableStateOf(false) }
     var homeRootCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var supportPillCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
@@ -761,6 +762,49 @@ fun HomeScreen(
             onDismiss = { showSupportDialog = false },
             onOverlayVisibleChange = { isSupportOverlayVisible = it },
         )
+
+        com.varun.obsidian.features.aidj.BaobeiAiDjFloatingButton(
+            visible = !showAiDjOverlay && !isSupportOverlayVisible,
+            hazeState = hazeState ?: localHazeState,
+            onClick = { showAiDjOverlay = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 16.dp, bottom = 104.dp),
+        )
+
+        AnimatedVisibility(
+            visible = showAiDjOverlay,
+            enter = fadeIn(tween(260)) + androidx.compose.animation.scaleIn(
+                initialScale = 0.92f,
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+            ) + androidx.compose.animation.slideInVertically(
+                initialOffsetY = { it / 10 },
+                animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMediumLow),
+            ),
+            exit = fadeOut(tween(180)) + androidx.compose.animation.scaleOut(
+                targetScale = 0.94f,
+                animationSpec = tween(180),
+            ) + androidx.compose.animation.slideOutVertically(
+                targetOffsetY = { it / 12 },
+                animationSpec = tween(180),
+            ),
+        ) {
+            com.varun.obsidian.features.aidj.BaobeiLiquidGlassAiDjOverlay(
+                hazeState = hazeState ?: localHazeState,
+                onSearchSongs = { query -> viewModel.searchForAiDj(query) },
+                onPlaySet = { tracks, startIndex, shuffle ->
+                    viewModel.playAiDjSet(tracks, startIndex, shuffle)
+                },
+                onSavePlaylist = { title, tracks ->
+                    viewModel.saveAiDjPlaylist(title, tracks)
+                },
+                onNotify = { msg ->
+                    scope.launch { snackbarHostState.showSnackbar(msg) }
+                },
+                onDismiss = { showAiDjOverlay = false },
+            )
+        }
 
         SnackbarHost(
             hostState = snackbarHostState,
