@@ -29,8 +29,8 @@ android {
         applicationId = "com.baobei.music"
         minSdk = 24
         targetSdk = 35
-        versionCode = 18
-        versionName = "3.6.0"
+        versionCode = 19
+        versionName = "3.6.1"
         manifestPlaceholders["appAuthRedirectScheme"] = "baobei"
 
         // Native FLAC codec (app/src/main/cpp) — Lossless quality tier.
